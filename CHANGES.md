@@ -1,5 +1,9 @@
 # What changed
 
+## Version 12, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge in the dark. ram the cold coal and it shows you the way.
+
 ## Version 11, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: powder kegs on the ledges now. ram one. the blast takes bears and lifts me.
