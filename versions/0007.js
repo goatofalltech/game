@@ -1,0 +1,835 @@
+"use strict";
+const game = (() => {
+const T = 24;
+const ROWS = 24;
+
+const blank = w => {
+  const g = [];
+  for (let r = 0; r < ROWS; r++) g.push(new Array(w).fill("."));
+  return g;
+};
+const fill = (g, x0, x1, r0, r1, ch) => {
+  for (let r = r0; r <= r1; r++) for (let c = x0; c <= x1; c++) g[r][c] = ch;
+};
+const ground = (g, x0, x1, top) => fill(g, x0, x1, top, ROWS - 1, "#");
+const put = (g, ch, list) => { for (const p of list) g[p[1]][p[0]] = ch; };
+const done = g => g.map(r => r.join(""));
+
+const footMap = () => {
+  const g = blank(76);
+  ground(g, 0, 10, 19);
+  ground(g, 11, 13, 18);
+  ground(g, 14, 17, 17);
+  ground(g, 18, 22, 19);
+  ground(g, 23, 24, 21);
+  ground(g, 25, 37, 19);
+  fill(g, 31, 32, 13, 18, "%");
+  ground(g, 38, 39, 18);
+  ground(g, 40, 48, 19);
+  ground(g, 49, 52, 17);
+  ground(g, 56, 62, 17);
+  put(g, "^", [[60, 16], [61, 16]]);
+  ground(g, 63, 75, 19);
+  fill(g, 66, 66, 13, 18, "%");
+  put(g, "c", [[6,18],[7,18],[8,18],[15,15],[16,15],[23,16],[24,16],[34,18],[35,18],[36,18],[44,16],[54,14],[60,13],[61,13],[69,18]]);
+  put(g, "b", [[45, 18], [71, 18]]);
+  put(g, "F", [[73, 18]]);
+  put(g, "w", [[29, 14]]);
+  return done(g);
+};
+
+const rainMap = () => {
+  const g = blank(92);
+  ground(g, 0, 12, 19);
+  ground(g, 13, 15, 18);
+  ground(g, 16, 30, 17);
+  ground(g, 34, 40, 17);
+  ground(g, 43, 46, 15);
+  ground(g, 50, 72, 17);
+  fill(g, 64, 64, 11, 16, "%");
+  put(g, "^", [[68, 16], [69, 16]]);
+  ground(g, 76, 91, 19);
+  put(g, "v", [[22,8],[27,8],[45,6],[54,8],[58,8],[61,8],[80,10],[83,10]]);
+  put(g, "c", [[7,18],[8,18],[19,16],[24,16],[25,16],[32,14],[44,13],[48,13],[56,16],[66,16],[68,13],[74,15],[78,18],[87,18]]);
+  put(g, "b", [[38, 16], [85, 18]]);
+  put(g, "F", [[89, 18]]);
+  put(g, "w", [[36, 11]]);
+  return done(g);
+};
+
+const rotMap = () => {
+  const g = blank(100);
+  ground(g, 0, 10, 19);
+  ground(g, 11, 13, 18);
+  fill(g, 14, 21, 18, 18, "~");
+  ground(g, 22, 27, 18);
+  put(g, "~", [[29,17],[30,17],[33,16],[34,16],[37,15],[38,15]]);
+  ground(g, 40, 46, 15);
+  fill(g, 47, 57, 15, 15, "~");
+  ground(g, 47, 57, 21);
+  fill(g, 47, 57, 20, 20, "^");
+  ground(g, 58, 66, 15);
+  fill(g, 62, 62, 9, 14, "%");
+  put(g, "~", [[69,16],[70,16],[73,16],[74,16],[77,15],[78,15]]);
+  ground(g, 80, 86, 14);
+  put(g, "^", [[83, 13]]);
+  ground(g, 90, 99, 14);
+  put(g, "c", [[7,18],[17,16],[18,16],[29,15],[33,14],[37,13],[41,14],[51,13],[52,13],[53,13],[60,14],[71,13],[75,13],[83,10],[88,11]]);
+  put(g, "b", [[44, 14], [94, 13]]);
+  put(g, "F", [[97, 13]]);
+  put(g, "w", [[43, 9]]);
+  return done(g);
+};
+
+const stoneMap = () => {
+  const g = blank(96);
+  ground(g, 0, 32, 19);
+  fill(g, 24, 25, 8, 18, "H");
+  ground(g, 33, 40, 22);
+  fill(g, 33, 40, 21, 21, "^");
+  ground(g, 41, 60, 19);
+  ground(g, 61, 80, 17);
+  fill(g, 74, 75, 6, 16, "H");
+  ground(g, 84, 95, 17);
+  put(g, "o", [[10,17],[27,17],[64,15]]);
+  put(g, "v", [[46,8],[55,9],[88,8]]);
+  put(g, "c", [[6,18],[7,18],[19,18],[20,18],[31,18],[34,16],[39,16],[47,18],[48,18],[58,16],[67,14],[68,14],[78,16],[82,14],[87,16]]);
+  put(g, "b", [[16, 18], [51, 18], [69, 16], [72, 16]]);
+  put(g, "F", [[93, 16]]);
+  put(g, "w", [[70, 11]]);
+  return done(g);
+};
+const SOCKETS = { "3:27": [36, 19] };
+
+const MAPS = [footMap(), rainMap(), rotMap(), stoneMap()];
+const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433"];
+const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0"];
+const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872"];
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+const TUFT = [",w,", " ' ", "\"\" \"", "_*_"];
+const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff"];
+
+const weather = (ctx, s, cam) => {
+  const L = s.level;
+  ctx.font = "bold 12px monospace";
+  if (L === 0 || L === 3) {
+    for (let i = 0; i < 26; i++) {
+      const tw = Math.sin(s.t * 2 + i * 1.9) > 0.6;
+      ctx.fillStyle = tw ? "#a9a594" : "#4a4842";
+      ctx.fillText(tw ? "+" : ".", (i * 97 + 13) % 480, 34 + (i * 53) % 210);
+    }
+  }
+  if (L === 3) {
+    ctx.fillStyle = "#d8d2ea";
+    ctx.fillText(".-##-.", 384, 62);
+    ctx.fillText("(##  ##)", 384, 74);
+    ctx.fillText("(#### #)", 384, 86);
+    ctx.fillText("'-##-'", 384, 98);
+  }
+  for (let i = 0; i < 24; i++) {
+    const bx = i * 83 + 20, by = i * 137 + 40;
+    let x, y, ch;
+    if (L === 0) {
+      x = bx + s.t * 9 + Math.sin(s.t + i) * 14;
+      y = by - s.t * 7;
+      ch = i % 3 ? "." : "'";
+      ctx.fillStyle = "#8a7a4a";
+    } else if (L === 1) {
+      x = bx - s.t * 60;
+      y = by + s.t * 240;
+      ch = "/";
+      ctx.fillStyle = "#5c2f2a";
+    } else if (L === 2) {
+      x = bx + s.t * (10 + i % 4 * 5);
+      y = 300 + (i * 29) % 170 + Math.sin(s.t * 0.7 + i) * 8;
+      ch = "~ ~  ~";
+      ctx.fillStyle = "#2f4a48";
+    } else {
+      x = bx + Math.sin(s.t * 1.3 + i) * 18 - s.t * 12;
+      y = by + s.t * 34;
+      ch = i % 4 ? "." : "*";
+      ctx.fillStyle = "#7d7794";
+    }
+    x = ((x - cam.x * 0.5) % 500 + 500) % 500 - 10;
+    y = L === 2 ? y : (y % 500 + 500) % 500 - 10;
+    ctx.fillText(ch, x, y);
+  }
+};
+
+const tileAt = (s, c, r) => {
+  const m = MAPS[s.level];
+  if (c < 0 || c >= m[0].length) return "#";
+  if (r < 0 || r >= ROWS) return ".";
+  if (s.plugs[c + "," + r]) return "P";
+  const ch = m[r][c];
+  if ((ch === "%" || ch === "~" || ch === "H") && s.gone[c + "," + r] !== undefined) return ".";
+  return ch;
+};
+const solid = (s, c, r) => {
+  const ch = tileAt(s, c, r);
+  if (ch === "#" || ch === "%" || ch === "~" || ch === "H" || ch === "P") return true;
+  for (const b of s.balls) {
+    if (b.mode !== 0) continue;
+    const bc = b.x / T - 1, br = b.y / T - 1;
+    if ((c === bc || c === bc + 1) && (r === br || r === br + 1)) return true;
+  }
+  return false;
+};
+const camera = s => ({
+  x: clamp(s.p.x - 200, 0, MAPS[s.level][0].length * T - 480),
+  y: clamp(s.p.y - 300, 0, ROWS * T - 480)
+});
+
+const burst = (kit, s, x, y, n, ch, col, power) => {
+  for (let i = 0; i < n; i++) {
+    s.bits.push({ x: x, y: y, vx: (kit.rand() - 0.5) * power, vy: -kit.rand() * power * 0.7, t: 0.3 + kit.rand() * 0.4, ch: ch, col: col });
+  }
+  while (s.bits.length > 90) s.bits.shift();
+};
+const say = (s, words) => { s.words = words; s.wordT = 1.4; };
+const die = (kit, s) => {
+  if (!s.alive || s.won) return;
+  s.alive = false;
+  s.shake = 0.35;
+  burst(kit, s, s.p.x, s.p.y, 22, "*", "#d9584a", 320);
+  kit.beep(110, 260);
+};
+
+const game = {
+  title: "GOAT TAKES THE MOUNTAIN",
+  hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }],
+
+  start(kit, level) {
+    this.kit = kit;
+    const m = MAPS[level];
+    const s = {
+      level: level, t: 0, alive: true, won: false, score: 0, eaten: 0,
+      p: { x: 60, y: 19 * T - 15, vx: 0, vy: 0, dir: 1 },
+      ground: true, coyote: 0, buffer: 0, jumping: false,
+      charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
+      words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
+      tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
+      stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0
+    };
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < m[r].length; c++) {
+        const ch = m[r][c];
+        const x = c * T + 12;
+        if (ch === "c") s.tins.push({ x: x, y: r * T + 12, got: false });
+        if (ch === "b") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0 });
+        if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
+        if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
+        if (ch === "F") { s.fx = x; s.fy = r * T + 12; }
+        if (ch === "o") {
+          const k = SOCKETS[level + ":" + c];
+          const hx = (c + 1) * T, hy = (r + 1) * T;
+          s.balls.push({ x: hx, y: hy, hx: hx, hy: hy, vx: 0, vy: 0, mode: 0, t: 0, spin: 0, sink: k ? (k[0] + 1) * T : 0, rest: k ? (k[1] + 1) * T : 0 });
+        }
+      }
+    }
+    this.s = s;
+  },
+
+  step(dt, input) {
+    const s = this.s, kit = this.kit, p = s.p;
+    s.t += dt;
+    s.shake = Math.max(0, s.shake - dt);
+    s.wordT = Math.max(0, s.wordT - dt);
+    if (s.stop > 0) {
+      s.stop -= dt;
+      if (input.jump) s.buffer = 0.1;
+      return;
+    }
+    s.squash = Math.max(0, s.squash - dt * 1.6);
+    s.streakT = Math.max(0, s.streakT - dt);
+    if (s.won) {
+      s.raise = Math.min(1, s.raise + dt * 1.8);
+      if (s.winT < 1.2) {
+        const before = Math.floor(s.winT / 0.3);
+        s.winT += dt;
+        const n = Math.floor(s.winT / 0.3);
+        if (n !== before) {
+          burst(kit, s, s.fx - 70 + kit.rand() * 110, s.fy - 60 - kit.rand() * 70, 14, "+", n % 2 ? "#c8963c" : "#6ea8dc", 220);
+          kit.beep(520 + n * 110, 90);
+        }
+      }
+    }
+    for (const b of s.bits) {
+      b.t -= dt;
+      b.vy += 700 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
+    s.bits = s.bits.filter(b => b.t > 0);
+    for (const f of s.foes) {
+      if (f.out && f.y < 700) {
+        f.vy += 900 * dt;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+      }
+    }
+    for (const w of s.birds) {
+      if (w.out && w.y < 700) {
+        w.vy += 900 * dt;
+        w.x += w.vx * dt;
+        w.y += w.vy * dt;
+      }
+    }
+    if (!s.alive || s.won) return;
+
+    const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (move !== 0 && s.charge <= 0) p.dir = move;
+    s.buffer = input.jump ? 0.1 : Math.max(0, s.buffer - dt);
+    s.coyote = s.ground ? 0.1 : Math.max(0, s.coyote - dt);
+    s.cool = Math.max(0, s.cool - dt);
+
+    if (input.butt && s.cool <= 0 && (s.ground || !s.airUsed)) {
+      if (move !== 0) p.dir = move;
+      s.charge = 0.3;
+      s.cool = 0.42;
+      if (!s.ground) s.airUsed = true;
+      burst(kit, s, p.x - p.dir * 10, p.y + 8, 5, "=", "#e8e4d8", 120);
+      kit.beep(190, 70);
+    }
+    if (s.buffer > 0 && s.coyote > 0) {
+      p.vy = -430;
+      s.jumping = true;
+      s.buffer = 0;
+      s.coyote = 0;
+      s.charge = 0;
+      s.ground = false;
+      burst(kit, s, p.x, p.y + 14, 4, ".", "#e8e4d8", 90);
+      kit.beep(420, 50);
+    }
+
+    if (s.charge > 0) {
+      s.charge -= dt;
+      p.vx = p.dir * 300;
+      p.vy = 0;
+      s.jumping = false;
+      const c = Math.floor((p.x + p.dir * 17) / T);
+      const r0 = Math.floor((p.y - 14) / T), r1 = Math.floor((p.y + 14) / T);
+      for (const b of s.balls) {
+        if (b.mode !== 0 || Math.abs(b.x - p.x - p.dir * 17) >= 24 || Math.abs(b.y - p.y) >= 26) continue;
+        b.mode = 1;
+        b.vx = p.dir * 250;
+        s.charge = 0;
+        p.vx = 0;
+        s.shake = 0.2;
+        burst(kit, s, p.x + p.dir * 14, p.y, 8, "*", "#e8e4d8", 200);
+        say(s, "go.");
+        kit.beep(100, 150);
+      }
+      for (let r = r0; r <= r1; r++) {
+        if (tileAt(s, c, r) === "H") say(s, "too hard. send a stone.");
+        if (tileAt(s, c, r) !== "%") continue;
+        let top = r;
+        while (tileAt(s, c, top - 1) === "%") top--;
+        for (let k = top; tileAt(s, c, k) === "%"; k++) {
+          s.gone[c + "," + k] = 1000000;
+          burst(kit, s, c * T + 12, k * T + 12, 5, "%", "#c99a6b", 260);
+          s.score += 2;
+        }
+        s.shake = 0.22;
+        say(s, "loose.");
+        kit.beep(90, 140);
+      }
+    } else {
+      const target = move * 165;
+      const acc = (s.ground ? 1500 : 1100) * dt;
+      p.vx += clamp(target - p.vx, -acc, acc);
+      p.vy = Math.min(520, p.vy + 1050 * dt);
+      if (s.jumping && !input.hold && p.vy < -160) p.vy = -160;
+    }
+
+    p.x += p.vx * dt;
+    let r0 = Math.floor((p.y - 15) / T), r1 = Math.floor((p.y + 14.9) / T);
+    if (p.vx !== 0) {
+      const side = p.vx > 0 ? 1 : -1;
+      const c = Math.floor((p.x + side * 11) / T);
+      for (let r = r0; r <= r1; r++) {
+        if (solid(s, c, r)) {
+          p.x = side > 0 ? c * T - 11.01 : (c + 1) * T + 11.01;
+          p.vx = 0;
+          s.charge = 0;
+          break;
+        }
+      }
+    }
+    const fallSpeed = p.vy;
+    p.y += p.vy * dt;
+    const c0 = Math.floor((p.x - 11) / T), c1 = Math.floor((p.x + 10.9) / T);
+    if (p.vy > 0) {
+      const r = Math.floor((p.y + 15) / T);
+      if (solid(s, c0, r) || solid(s, c1, r)) {
+        p.y = r * T - 15;
+        p.vy = 0;
+        s.jumping = false;
+      }
+    } else if (p.vy < 0) {
+      const r = Math.floor((p.y - 15) / T);
+      if (solid(s, c0, r) || solid(s, c1, r)) {
+        p.y = (r + 1) * T + 15;
+        p.vy = 0;
+      }
+    }
+    const under = Math.floor((p.y + 16) / T);
+    const was = s.ground;
+    s.ground = p.vy >= 0 && (solid(s, c0, under) || solid(s, c1, under));
+    if (s.ground) {
+      s.airUsed = false;
+      if (!was && fallSpeed > 220) {
+        burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
+        s.shake = Math.max(s.shake, 0.08);
+        s.squash = 0.22;
+        kit.beep(150, 35);
+      }
+      for (const c of [c0, c1]) {
+        const k = c + "," + under;
+        if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.45;
+      }
+    }
+    for (const k in s.crumb) {
+      s.crumb[k] -= dt;
+      if (s.crumb[k] <= 0) {
+        const at = k.split(",");
+        delete s.crumb[k];
+        s.gone[k] = 3;
+        burst(kit, s, Number(at[0]) * T + 12, Number(at[1]) * T + 8, 5, "~", "#a9a594", 120);
+      }
+    }
+    for (const k in s.gone) {
+      s.gone[k] -= dt;
+      if (s.gone[k] <= 0) {
+        const at = k.split(",");
+        if (Math.abs(p.x - Number(at[0]) * T - 12) > 30 || Math.abs(p.y - Number(at[1]) * T - 12) > 34) delete s.gone[k];
+      }
+    }
+    s.anim += Math.abs(p.vx) * dt / 165;
+    if (s.ground && s.charge <= 0 && Math.abs(p.vx) > 120) {
+      const n = Math.floor(s.anim * 5.5);
+      if (n !== s.steps) {
+        s.steps = n;
+        burst(kit, s, p.x - p.dir * 10, p.y + 14, 1, ".", "#8f8b7c", 70);
+        kit.beep(95, 12);
+      }
+    }
+
+    r0 = Math.floor((p.y - 12) / T);
+    r1 = Math.floor((p.y + 14) / T);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = Math.floor((p.x - 8) / T); c <= Math.floor((p.x + 8) / T); c++) {
+        if (tileAt(s, c, r) === "^" && p.y + 15 > r * T + 12) die(kit, s);
+      }
+    }
+    if (p.y > ROWS * T - 16) {
+      p.y = ROWS * T - 16;
+      die(kit, s);
+    }
+
+    for (const b of s.balls) {
+      if (b.mode === 0) {
+        if (!s.hinted && Math.abs(b.x - p.x) < 80) { s.hinted = true; say(s, "a loose stone. ram it."); }
+      } else if (b.mode === 1) {
+        const dir = b.vx > 0 ? 1 : -1;
+        const before = Math.floor(b.spin / 30);
+        b.x += b.vx * dt;
+        b.spin += Math.abs(b.vx) * dt;
+        if (Math.floor(b.spin / 30) !== before) {
+          burst(kit, s, b.x, b.y + 22, 2, ".", "#a9a594", 90);
+          kit.beep(70, 30);
+        }
+        const c = Math.floor((b.x + dir * 24) / T), r = b.y / T - 1;
+        for (const f of s.foes) {
+          if (f.out || Math.abs(f.x - b.x) > 30 || Math.abs(f.y - b.y - 11) > 28) continue;
+          f.out = true;
+          f.vx = dir * 220;
+          f.vy = -340;
+          s.score += 25;
+          burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+          say(s, "flat.");
+        }
+        if (tileAt(s, c, r) === "H" || tileAt(s, c, r + 1) === "H") {
+          for (let k = c; tileAt(s, k, r + 1) === "H"; k += dir) {
+            for (let q = 0; q < ROWS; q++) {
+              if (tileAt(s, k, q) !== "H") continue;
+              s.gone[k + "," + q] = 1000000;
+              burst(kit, s, k * T + 12, q * T + 12, 3, "#", "#cbbfe0", 260);
+            }
+          }
+          b.mode = 4;
+          s.score += 40;
+          s.shake = 0.4;
+          say(s, "the wall had opinions.");
+          s.stop = 0.12;
+          kit.beep(60, 300);
+        } else if (solid(s, c, r) || solid(s, c, r + 1)) {
+          b.mode = 3;
+          b.t = 1.2;
+          s.shake = 0.18;
+          burst(kit, s, b.x, b.y, 16, "@", "#b9b3a0", 240);
+          kit.beep(80, 120);
+        } else if (b.sink && dir > 0 && b.x >= b.sink) {
+          b.x = b.sink;
+          b.mode = 2;
+          b.vy = 0;
+        }
+      } else if (b.mode === 2) {
+        b.vy += 1050 * dt;
+        b.y += b.vy * dt;
+        if (b.y >= b.rest) {
+          b.y = b.rest;
+          b.mode = 5;
+          const bc = b.x / T - 1, br = b.y / T - 1;
+          s.plugs[bc + "," + br] = true;
+          s.plugs[(bc + 1) + "," + br] = true;
+          s.plugs[bc + "," + (br + 1)] = true;
+          s.plugs[(bc + 1) + "," + (br + 1)] = true;
+          if (Math.abs(p.x - b.x) < 35 && Math.abs(p.y - b.y) < 39) { p.y = br * T - 15; p.vy = 0; }
+          s.score += 20;
+          s.shake = 0.3;
+          burst(kit, s, b.x, b.y - 24, 14, ".", "#e8e4d8", 220);
+          say(s, "my road now.");
+          kit.beep(70, 220);
+        }
+      } else if (b.mode === 3) {
+        b.t -= dt;
+        if (b.t <= 0 && (Math.abs(p.x - b.hx) > 40 || Math.abs(p.y - b.hy) > 42)) {
+          b.mode = 0;
+          b.x = b.hx;
+          b.y = b.hy;
+          burst(kit, s, b.x, b.y, 8, ".", "#e8e4d8", 120);
+        }
+      }
+    }
+
+    for (const f of s.foes) {
+      if (f.out || Math.abs(f.x - p.x) > 340) continue;
+      if (f.stun > 0) {
+        f.stun -= dt;
+      } else {
+        const ahead = Math.floor((f.x + f.dir * 13) / T);
+        const row = Math.floor(f.y / T);
+        if (solid(s, ahead, row) || !solid(s, ahead, row + 1)) f.dir = -f.dir;
+        else f.x += f.dir * (38 + s.level * 9) * dt;
+      }
+      const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
+      if (s.charge > 0 && dx < 30 && Math.abs(dy) < 28) {
+        f.out = true;
+        f.vx = p.dir * 260;
+        f.vy = -320;
+        s.score += 25;
+        s.shake = 0.25;
+        burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+        say(s, "off my ledge.");
+        s.stop = 0.07;
+        kit.beep(130, 120);
+      } else if (dx < 20 && Math.abs(dy) < 24) {
+        if (p.vy > 40 && dy > 10) {
+          p.vy = -330;
+          s.jumping = false;
+          f.stun = 1.6;
+          kit.beep(300, 60);
+        } else if (f.stun <= 0) {
+          die(kit, s);
+        }
+      }
+    }
+
+    for (const k of s.candles) {
+      if (k.mode === 0) {
+        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = k.x < 720 ? 0.5 : 0.25; kit.beep(600, 30); }
+      } else if (k.mode === 1) {
+        k.t -= dt;
+        if (k.t <= 0) { k.mode = 2; k.vy = 150; }
+      } else if (k.mode === 2) {
+        k.vy = Math.min(440, k.vy + 900 * dt);
+        k.y += k.vy * dt;
+        const hit = Math.abs(k.x - p.x) < 18 && p.y + 13 > k.y && p.y - 13 < k.y + 44;
+        const landed = solid(s, Math.floor(k.x / T), Math.floor((k.y + 44) / T));
+        if (hit && s.charge <= 0) die(kit, s);
+        if (hit && s.charge > 0) { s.score += 15; say(s, "not today."); }
+        if (hit || landed || k.y > ROWS * T) {
+          burst(kit, s, k.x, k.y + 36, 10, "#", "#d9584a", 220);
+          if (Math.abs(k.x - p.x) < 240) { s.shake = Math.max(s.shake, 0.1); kit.beep(80, 60); }
+          k.mode = 3;
+          k.t = 1.2;
+        }
+      } else {
+        k.t -= dt;
+        if (k.t <= 0) { k.mode = 0; k.y = k.y0; }
+      }
+    }
+
+    for (const w of s.birds) {
+      if (w.out) continue;
+      if (w.mode === 0) {
+        w.clock += dt;
+        w.wait = Math.max(0, w.wait - dt);
+        w.x = w.hx + Math.sin(w.clock * 1.7) * 24;
+        w.y = w.hy + Math.sin(w.clock * 3.1) * 6;
+        const reach = s.level === 0 ? 90 : 120;
+        if (w.wait <= 0 && (s.level > 0 || s.ground) && Math.abs(w.hx - p.x) < reach && Math.abs(p.y - w.hy) < 170) {
+          w.mode = 1;
+          w.t = s.level === 0 ? 0.8 : 0.45;
+          if (s.level === 0) say(s, "it looks at me. move.");
+          w.bx = w.x;
+          w.by = w.y;
+          w.tx = p.x;
+          w.ty = p.y;
+          kit.beep(740, 90);
+        }
+      } else if (w.mode === 1) {
+        w.t -= dt;
+        if (w.t <= 0) { w.mode = 2; w.t = 0; kit.beep(520, 80); }
+      } else {
+        w.t += dt;
+        const u = Math.min(1, w.t / (s.level === 0 ? 1.7 : 1.3));
+        const dip = Math.sin(u * Math.PI);
+        w.x = w.bx + (w.tx - w.bx) * dip;
+        w.y = w.by + (w.ty - w.by) * dip;
+        if (u >= 1) { w.mode = 0; w.wait = 1.5; }
+      }
+      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+      const horned = s.charge > 0 && dx < 32 && Math.abs(dy) < 30;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+      if (horned || stomped) {
+        w.out = true;
+        w.vx = p.dir * (horned ? 240 : 80);
+        w.vy = horned ? -300 : 60;
+        if (stomped && !horned) {
+          p.vy = -330;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 30;
+        s.shake = 0.22;
+        burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 240);
+        say(s, horned ? "the air is mine too." : "sit down.");
+        s.stop = 0.07;
+        kit.beep(240, 110);
+      } else if (dx < 19 && Math.abs(dy) < 21) {
+        die(kit, s);
+      }
+    }
+
+    for (const t of s.tins) {
+      if (t.got || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
+      t.got = true;
+      s.eaten++;
+      s.score += 10;
+      burst(kit, s, t.x, t.y, 7, "+", "#c8963c", 160);
+      if (s.eaten % 5 === 0) say(s, ["tin. good.", "julebrus would help.", "i eat therefore i climb."][(s.eaten / 5 - 1) % 3]);
+      s.streak = s.streakT > 0 ? Math.min(8, s.streak + 1) : 0;
+      s.streakT = 0.7;
+      kit.beep(880 + s.streak * 90, 50);
+    }
+
+    if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
+      s.won = true;
+      s.score += 100;
+      p.vx = 0;
+      say(s, "mine.");
+      burst(kit, s, s.fx, s.fy - 20, 30, "*", "#6ea8dc", 300);
+      kit.beep(660, 260);
+    }
+  },
+
+  draw(ctx) {
+    const s = this.s, kit = this.kit, p = s.p;
+    const cam = camera(s);
+    const m = MAPS[s.level];
+    const sx = s.shake > 0 ? Math.sin(s.t * 95) * s.shake * 14 : 0;
+    const sy = s.shake > 0 ? Math.cos(s.t * 80) * s.shake * 10 : 0;
+    ctx.save();
+    ctx.fillStyle = "#141413";
+    ctx.fillRect(0, 0, 480, 480);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    weather(ctx, s, cam);
+    ctx.font = "bold 12px monospace";
+    ctx.fillStyle = SKY[s.level];
+    const off = cam.x * 0.25;
+    const first = Math.floor(off / 16);
+    for (let i = 0; i < 32; i++) {
+      const x = i * 16 - (off % 16);
+      const y = 320 - kit.mountain(first + i) * 190 - cam.y * 0.3;
+      ctx.fillText("/\\", x, y);
+      for (let k = 1; k < 6; k++) ctx.fillText(k % 2 ? ":" : ".", x, y + k * 22);
+    }
+
+    ctx.translate(sx - cam.x, sy - cam.y);
+    const c0 = Math.floor(cam.x / T), r0 = Math.floor(cam.y / T);
+    for (let r = r0; r <= r0 + 20 && r < ROWS; r++) {
+      for (let c = c0; c <= c0 + 20 && c < m[0].length; c++) {
+        const ch = tileAt(s, c, r);
+        const x = c * T + 12, y = r * T + 12;
+        if (ch === "#") {
+          if (!solid(s, c, r - 1) && tileAt(s, c, r - 1) !== "^") {
+            ctx.fillStyle = ROCKTOP[s.level];
+            ctx.fillText("===", x, y - 7);
+            ctx.fillStyle = ROCKIN[s.level];
+            ctx.fillText("%#%", x, y + 5);
+            if ((c * 13 + r) % 5 === 0) {
+              ctx.fillStyle = TUFTCOL[s.level];
+              ctx.fillText(TUFT[s.level], x, y - 15);
+            }
+          } else {
+            ctx.fillStyle = ROCKIN[s.level];
+            ctx.fillText((c * 7 + r * 3) % 5 === 0 ? "# ." : " . ", x, y - 5);
+            ctx.fillText((c + r) % 3 === 0 ? ". #" : " : ", x, y + 7);
+          }
+        } else if (ch === "%") {
+          ctx.fillStyle = "#c99a6b";
+          ctx.fillText((r + c) % 2 ? "[%/" : "\\8]", x, y - 6);
+          ctx.fillText((r + c) % 2 ? "/8]" : "[%\\", x, y + 6);
+        } else if (ch === "~") {
+          const shaking = s.crumb[c + "," + r] !== undefined;
+          const j = shaking ? Math.sin(s.t * 70 + c) * 2 : 0;
+          ctx.fillStyle = shaking ? "#e8a070" : "#cfc9b4";
+          ctx.fillText("~~~", x + j, y - 7);
+          ctx.fillStyle = "#77735f";
+          ctx.fillText("' '", x + j, y + 2);
+        } else if (ch === "H") {
+          ctx.fillStyle = "#a89cc4";
+          ctx.fillText("[=]", x, y - 6);
+          ctx.fillText((r + c) % 2 ? "[#]" : "[+]", x, y + 6);
+        } else if (ch === "^") {
+          ctx.fillStyle = "#d9584a";
+          ctx.fillText("^^^", x, y + 6);
+        }
+      }
+    }
+
+    ctx.fillStyle = "#c8963c";
+    for (const t of s.tins) {
+      if (t.got || Math.abs(t.x - cam.x - 240) > 260) continue;
+      const bob = Math.sin(s.t * 4 + t.x) * 2;
+      ctx.fillText("_=_", t.x, t.y - 6 + bob);
+      ctx.fillText("|$|", t.x, t.y + 4 + bob);
+    }
+
+    ctx.fillStyle = "#6ea8dc";
+    for (let i = 0; i < 4; i++) ctx.fillText("|", s.fx - 8, s.fy + 4 - i * 12);
+    const wave = Math.sin(s.t * 6) * 2;
+    if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
+    else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
+
+    ctx.fillStyle = "#d9584a";
+    for (const k of s.candles) {
+      if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 260) continue;
+      if (k.mode === 1 || k.mode === 2) {
+        const col = Math.floor(k.x / T);
+        let r = Math.floor((k.y + 44) / T);
+        while (r < ROWS && !solid(s, col, r)) r++;
+        if (r < ROWS && Math.floor(s.t * 12) % 2 === 0) ctx.fillText(">!<", k.x, r * T - 5);
+      }
+      const j = k.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
+      ctx.fillText("|", k.x + j, k.y + 2);
+      for (let i = 1; i < 4; i++) ctx.fillText("###", k.x + j, k.y + i * 10);
+      ctx.fillText("|", k.x + j, k.y + 40);
+    }
+
+    for (const b of s.balls) {
+      if (b.sink && b.mode < 2 && Math.abs(b.sink - cam.x - 240) < 270) {
+        ctx.fillStyle = "#77735f";
+        ctx.fillText(":    :", b.sink, b.rest - 14);
+        ctx.fillText(":....:", b.sink, b.rest + 8);
+      }
+      if (b.mode === 3 || b.mode === 4 || Math.abs(b.x - cam.x - 240) > 270) continue;
+      const turn = Math.floor(b.spin / 12) % 4;
+      ctx.fillStyle = "#b9b3a0";
+      ctx.fillText(".@@.", b.x, b.y - 17);
+      ctx.fillText(["@%  @@", "@@@% @", "@@  %@", "@ %@@@"][turn], b.x, b.y - 6);
+      ctx.fillText(["@@  %@", "@ %@@@", "@%  @@", "@@@% @"][turn], b.x, b.y + 6);
+      ctx.fillText("'@@'", b.x, b.y + 17);
+    }
+
+    ctx.font = "bold 10px monospace";
+    for (const f of s.foes) {
+      if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
+      const step = Math.floor(s.t * 6) % 2;
+      ctx.fillStyle = f.stun > 0 || f.out ? "#8a4a44" : "#d9584a";
+      ctx.fillText("n___n", f.x, f.y - 11);
+      ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
+      ctx.fillText("(###)", f.x, f.y + 5);
+      ctx.fillText(step ? "/  \\" : " || ", f.x, f.y + 11);
+    }
+
+    ctx.font = "bold 12px monospace";
+    for (const w of s.birds) {
+      if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
+      const j = w.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
+      const flap = w.mode === 2 || Math.floor(s.t * 5) % 2 === 0;
+      ctx.fillStyle = w.out ? "#8a4a44" : "#d9584a";
+      ctx.fillText(flap ? "\\\\_   _//" : "__     __", w.x + j, w.y - 6);
+      ctx.fillText(w.out ? "(x)" : p.x < w.x ? "<o)" : "(o>", w.x + j, w.y + 1);
+      ctx.fillText("^^", w.x + j, w.y + 10);
+      if (!w.out && w.mode > 0) ctx.fillText(w.mode === 1 && Math.floor(s.t * 10) % 2 ? "> x <" : ">x<", w.tx, w.ty);
+    }
+    if (s.charge > 0) {
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillText("= = =", p.x - p.dir * 32, p.y - 4);
+      ctx.fillText("- - -", p.x - p.dir * 38, p.y + 8);
+    }
+    let pose = "up";
+    if (!s.ground) pose = "jump";
+    else if (Math.abs(p.vx) > 20) pose = "w" + (Math.floor(s.anim * 11) % 4);
+    if (s.charge > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      ctx.translate(p.x - p.dir * 22, p.y);
+      if (p.dir < 0) ctx.scale(-1, 1);
+      kit.body(ctx, pose, 1.9);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(p.x, p.y + s.squash * 16);
+    ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
+    kit.body(ctx, pose, 1.9);
+    ctx.restore();
+
+    ctx.font = "bold 12px monospace";
+    for (const b of s.bits) {
+      ctx.fillStyle = b.col;
+      ctx.fillText(b.ch, b.x, b.y);
+    }
+    if (s.wordT > 0) {
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillText(s.words, clamp(p.x, cam.x + 90, cam.x + 390), p.y - 34);
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = "bold 14px monospace";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#c8963c";
+    ctx.fillText("score " + s.score, 12, 12);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#6ea8dc";
+    ctx.fillText(this.levels[s.level].name, 468, 12);
+    ctx.restore();
+  },
+
+  info() {
+    const s = this.s, p = s.p;
+    const cam = camera(s);
+    const progress = s.won ? 1 : clamp((p.x - 60) / (s.fx - 60), 0, 1);
+    return { alive: s.alive, won: s.won, score: s.score, progress: progress, x: p.x - cam.x, y: p.y - cam.y, wx: p.x, wy: p.y };
+  },
+
+  over(level, progress) {
+    if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
+    if (level === 0) return "The mountain is patient. Your horns are not decoration.";
+    if (level === 1) return "A red candle falls. You were under it. Next time, be elsewhere.";
+    if (level === 2) return "The ledge was rotten. It told you by shaking. Do not stay.";
+    return "The stone does the heavy work. You only have to hit it. And not fall.";
+  }
+};
+return game;
+})();
