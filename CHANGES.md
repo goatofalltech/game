@@ -1,5 +1,9 @@
 # What changed
 
+## Version 10, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: a high wind on top now. jump when it blows. below, a red spike is gone.
+
 ## Version 9, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: goat grass grows now. eat it and one red thing may touch me for free.
