@@ -133,6 +133,8 @@ const windMap = () => {
   put(g, "F", [[87, 17]]);
   return done(g);
 };
+// powder kegs: column, row
+const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]]];
 // the high wind: still for two seconds, then it blows for two. it only takes what is in the air
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 
@@ -245,6 +247,54 @@ const wake = (kit, s, u) => {
   say(s, "green. get on.");
   kit.beep(330, 90);
 };
+// a column of loose rock comes down, from its top
+const breakLoose = (kit, s, c, r) => {
+  let top = r;
+  while (tileAt(s, c, top - 1) === "%") top--;
+  for (let k = top; tileAt(s, c, k) === "%"; k++) {
+    s.gone[c + "," + k] = 1000000;
+    burst(kit, s, c * T + 12, k * T + 12, 5, "%", "#c99a6b", 260);
+    s.score += 2;
+  }
+};
+// the keg goes off. it takes bears, birds and loose rock. me it only lifts
+const boom = (kit, s, k) => {
+  const p = s.p;
+  k.mode = 2;
+  k.t = 0.35;
+  for (const f of s.foes) {
+    if (f.out || Math.abs(f.x - k.x) > 64 || Math.abs(f.y - k.y) > 52) continue;
+    f.out = true;
+    f.vx = f.x < k.x ? -240 : 240;
+    f.vy = -420;
+    s.score += 25;
+  }
+  for (const w of s.birds) {
+    if (w.out || Math.abs(w.x - k.x) > 64 || Math.abs(w.y - k.y) > 64) continue;
+    w.out = true;
+    w.vx = w.x < k.x ? -200 : 200;
+    w.vy = -360;
+    s.score += 30;
+  }
+  for (let c = Math.floor((k.x - 44) / T); c <= Math.floor((k.x + 44) / T); c++) {
+    for (let r = Math.floor((k.y - 30) / T); r <= Math.floor((k.y + 8) / T); r++) {
+      if (tileAt(s, c, r) === "%") breakLoose(kit, s, c, r);
+    }
+  }
+  burst(kit, s, k.x, k.y, 16, "*", "#e8a050", 380);
+  burst(kit, s, k.x, k.y, 10, "#", "#e8e4d8", 300);
+  if (s.alive && Math.abs(p.x - k.x) < 60 && Math.abs(p.y - k.y) < 60) {
+    p.vy = -470;
+    s.jumping = false;
+    s.ground = false;
+    s.airUsed = false;
+    s.charge = 0;
+    say(s, "my powder only lifts me.");
+  } else say(s, "slapped.");
+  s.shake = 0.42;
+  s.stop = 0.1;
+  kit.beep(55, 320);
+};
 const die = (kit, s) => {
   if (!s.alive || s.won) return;
   s.alive = false;
@@ -282,7 +332,8 @@ const game = {
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1, shield: false, safe: 0,
+      ride: -1, shield: false, safe: 0, kegHint: false,
+      kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
       pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
     };
@@ -418,16 +469,23 @@ const game = {
       for (let r = r0; r <= r1; r++) {
         if (tileAt(s, c, r) === "H") say(s, "too hard. send a stone.");
         if (tileAt(s, c, r) !== "%") continue;
-        let top = r;
-        while (tileAt(s, c, top - 1) === "%") top--;
-        for (let k = top; tileAt(s, c, k) === "%"; k++) {
-          s.gone[c + "," + k] = 1000000;
-          burst(kit, s, c * T + 12, k * T + 12, 5, "%", "#c99a6b", 260);
-          s.score += 2;
-        }
+        breakLoose(kit, s, c, r);
         s.shake = 0.22;
         say(s, "loose.");
         kit.beep(90, 140);
+      }
+      for (const k of s.kegs) {
+        if (k.mode !== 0 || Math.abs(k.x - p.x - p.dir * 15) >= 20 || Math.abs(k.y - p.y) >= 26) continue;
+        k.mode = 1;
+        k.t = 0.8;
+        k.vx = p.dir * 250;
+        k.vy = -200;
+        s.charge = 0;
+        p.vx = -p.dir * 90;
+        s.shake = 0.14;
+        burst(kit, s, k.x, k.y, 8, "=", "#e8a050", 160);
+        say(s, "catch.");
+        kit.beep(150, 90);
       }
     } else {
       const target = move * 165;
@@ -620,6 +678,37 @@ const game = {
           b.x = b.hx;
           b.y = b.hy;
           burst(kit, s, b.x, b.y, 8, ".", "#e8e4d8", 120);
+        }
+      }
+    }
+
+    for (const k of s.kegs) {
+      if (k.mode === 0) {
+        if (s.level === 0 && !s.kegHint && Math.abs(k.x - p.x) < 90) {
+          s.kegHint = true;
+          say(s, "powder. ram it.");
+        }
+      } else if (k.mode === 1) {
+        k.t -= dt;
+        k.vy += 900 * dt;
+        k.x += k.vx * dt;
+        k.y += k.vy * dt;
+        const wall = solid(s, Math.floor((k.x + (k.vx > 0 ? 10 : -10)) / T), Math.floor(k.y / T));
+        const floor = k.vy > 0 && solid(s, Math.floor(k.x / T), Math.floor((k.y + 11) / T));
+        const struck = s.foes.some(f => !f.out && Math.abs(f.x - k.x) < 22 && Math.abs(f.y - k.y) < 24) ||
+          s.birds.some(w => !w.out && Math.abs(w.x - k.x) < 24 && Math.abs(w.y - k.y) < 22);
+        if (wall || floor || struck || k.t <= 0) boom(kit, s, k);
+        else if (k.y > ROWS * T) { k.mode = 3; k.t = 3; }
+      } else if (k.mode === 2) {
+        k.t -= dt;
+        if (k.t <= 0) { k.mode = 3; k.t = 3; }
+      } else {
+        k.t -= dt;
+        if (k.t <= 0 && Math.abs(p.x - k.hx) > 50) {
+          k.mode = 0;
+          k.x = k.hx;
+          k.y = k.hy;
+          burst(kit, s, k.x, k.y, 6, ".", "#e8a050", 100);
         }
       }
     }
@@ -894,6 +983,28 @@ const game = {
       ctx.fillText(["@%  @@", "@@@% @", "@@  %@", "@ %@@@"][turn], b.x, b.y - 6);
       ctx.fillText(["@@  %@", "@ %@@@", "@%  @@", "@@@% @"][turn], b.x, b.y + 6);
       ctx.fillText("'@@'", b.x, b.y + 17);
+    }
+
+    ctx.font = "bold 12px monospace";
+    for (const k of s.kegs) {
+      if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 270) continue;
+      if (k.mode === 2) {
+        const wide = 14 + (0.35 - k.t) * 150;
+        ctx.fillStyle = k.t > 0.18 ? "#f4e2b0" : "#e8a050";
+        for (let i = 0; i < 12; i++) {
+          const a = i * 0.524;
+          ctx.fillText(i % 2 ? "#" : "*", k.x + Math.cos(a) * wide, k.y + Math.sin(a) * wide);
+        }
+        ctx.fillText("BOOM", k.x, k.y);
+        continue;
+      }
+      const spark = Math.floor(s.t * (k.mode === 1 ? 24 : 6)) % 2;
+      ctx.fillStyle = "#f4e2b0";
+      ctx.fillText(spark ? "*" : "+", k.x + 6, k.y - 14);
+      ctx.fillStyle = "#e8a050";
+      ctx.fillText("_/", k.x + 1, k.y - 10);
+      ctx.fillText("(=!=)", k.x, k.y - 2);
+      ctx.fillText("(===)", k.x, k.y + 7);
     }
 
     ctx.font = "bold 10px monospace";
