@@ -1,5 +1,9 @@
 # What changed
 
+## Version 11, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: powder kegs on the ledges now. ram one. the blast takes bears and lifts me.
+
 ## Version 10, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: a high wind on top now. jump when it blows. below, a red spike is gone.
