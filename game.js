@@ -33,6 +33,7 @@ const footMap = () => {
   put(g, "c", [[6,18],[7,18],[8,18],[15,15],[16,15],[23,16],[24,16],[34,18],[35,18],[36,18],[44,16],[54,14],[60,13],[61,13],[69,18]]);
   put(g, "b", [[45, 18], [71, 18]]);
   put(g, "F", [[73, 18]]);
+  put(g, "w", [[27, 14]]);
   return done(g);
 };
 
@@ -51,6 +52,7 @@ const rainMap = () => {
   put(g, "c", [[7,18],[8,18],[19,16],[24,16],[25,16],[32,14],[44,13],[48,13],[56,16],[66,16],[68,13],[74,15],[78,18],[87,18]]);
   put(g, "b", [[38, 16], [85, 18]]);
   put(g, "F", [[89, 18]]);
+  put(g, "w", [[36, 11]]);
   return done(g);
 };
 
@@ -74,6 +76,7 @@ const rotMap = () => {
   put(g, "c", [[7,18],[17,16],[18,16],[29,15],[33,14],[37,13],[41,14],[51,13],[52,13],[53,13],[60,14],[71,13],[75,13],[83,10],[88,11]]);
   put(g, "b", [[44, 14], [94, 13]]);
   put(g, "F", [[97, 13]]);
+  put(g, "w", [[43, 9]]);
   return done(g);
 };
 
@@ -130,7 +133,7 @@ const game = {
       ground: true, coyote: 0, buffer: 0, jumping: false,
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
-      tins: [], foes: [], candles: [], fx: 0, fy: 0
+      tins: [], foes: [], candles: [], birds: [], fx: 0, fy: 0
     };
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < m[r].length; c++) {
@@ -139,6 +142,7 @@ const game = {
         if (ch === "c") s.tins.push({ x: x, y: r * T + 12, got: false });
         if (ch === "b") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0 });
         if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
+        if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
         if (ch === "F") { s.fx = x; s.fy = r * T + 12; }
       }
     }
@@ -162,6 +166,13 @@ const game = {
         f.vy += 900 * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
+      }
+    }
+    for (const w of s.birds) {
+      if (w.out && w.y < 700) {
+        w.vy += 900 * dt;
+        w.x += w.vx * dt;
+        w.y += w.vy * dt;
       }
     }
     if (!s.alive || s.won) return;
@@ -352,6 +363,55 @@ const game = {
       }
     }
 
+    for (const w of s.birds) {
+      if (w.out) continue;
+      if (w.mode === 0) {
+        w.clock += dt;
+        w.wait = Math.max(0, w.wait - dt);
+        w.x = w.hx + Math.sin(w.clock * 1.7) * 24;
+        w.y = w.hy + Math.sin(w.clock * 3.1) * 6;
+        if (w.wait <= 0 && Math.abs(w.hx - p.x) < 120 && Math.abs(p.y - w.hy) < 170) {
+          w.mode = 1;
+          w.t = 0.45;
+          w.bx = w.x;
+          w.by = w.y;
+          w.tx = p.x;
+          w.ty = p.y;
+          kit.beep(740, 90);
+        }
+      } else if (w.mode === 1) {
+        w.t -= dt;
+        if (w.t <= 0) { w.mode = 2; w.t = 0; kit.beep(520, 80); }
+      } else {
+        w.t += dt;
+        const u = Math.min(1, w.t / 1.3);
+        const dip = Math.sin(u * Math.PI);
+        w.x = w.bx + (w.tx - w.bx) * dip;
+        w.y = w.by + (w.ty - w.by) * dip;
+        if (u >= 1) { w.mode = 0; w.wait = 1.5; }
+      }
+      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+      const horned = s.charge > 0 && dx < 32 && Math.abs(dy) < 30;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+      if (horned || stomped) {
+        w.out = true;
+        w.vx = p.dir * (horned ? 240 : 80);
+        w.vy = horned ? -300 : 60;
+        if (stomped && !horned) {
+          p.vy = -330;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 30;
+        s.shake = 0.22;
+        burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 240);
+        say(s, horned ? "the air is mine too." : "sit down.");
+        kit.beep(240, 110);
+      } else if (dx < 19 && Math.abs(dy) < 21) {
+        die(kit, s);
+      }
+    }
+
     for (const t of s.tins) {
       if (t.got || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
       t.got = true;
@@ -463,6 +523,16 @@ const game = {
     }
 
     ctx.font = "bold 12px monospace";
+    for (const w of s.birds) {
+      if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
+      const j = w.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
+      const flap = w.mode === 2 || Math.floor(s.t * 5) % 2 === 0;
+      ctx.fillStyle = w.out ? "#8a4a44" : "#d9584a";
+      ctx.fillText(flap ? "\\\\_   _//" : "__     __", w.x + j, w.y - 6);
+      ctx.fillText(w.out ? "(x)" : p.x < w.x ? "<o)" : "(o>", w.x + j, w.y + 1);
+      ctx.fillText("^^", w.x + j, w.y + 10);
+      if (!w.out && w.mode === 1) ctx.fillText("x", w.tx, w.ty);
+    }
     if (s.charge > 0) {
       ctx.fillStyle = "#e8e4d8";
       ctx.fillText("= = =", p.x - p.dir * 32, p.y - 4);
