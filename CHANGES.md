@@ -1,5 +1,9 @@
 # What changed
 
+## Version 3, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: i built a mountain with three ledges. my horns open what legs can not.
+
 ## Version 2, 2026-12-26
 
 **GOAT EATS TIN**: a red bottle of julebrus now forgives one mistake. i also talk while i eat.
