@@ -122,6 +122,8 @@ const pumpMap = () => {
 const PUMPS = { 4: [[14, 19, 13], [31, 21, 13], [62, 19, 13]] };
 
 const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap()];
+// goat grass: column, row
+const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]]];
 const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22"];
 const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4"];
 const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448"];
@@ -229,6 +231,19 @@ const die = (kit, s) => {
   burst(kit, s, s.p.x, s.p.y, 22, "*", "#d9584a", 320);
   kit.beep(110, 260);
 };
+// bears, vultures and candles. grass takes one of them. spikes and falls take no grass.
+const hurt = (kit, s) => {
+  if (!s.alive || s.won || s.safe > 0) return;
+  if (!s.shield) { die(kit, s); return; }
+  s.shield = false;
+  s.safe = 1.2;
+  s.shake = 0.3;
+  s.p.vy = -260;
+  s.jumping = false;
+  burst(kit, s, s.p.x, s.p.y, 18, "\"", "#9ccc65", 260);
+  say(s, "the grass took that one.");
+  kit.beep(200, 180);
+};
 
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
@@ -246,7 +261,8 @@ const game = {
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1,
+      ride: -1, shield: false, safe: 0,
+      grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
       pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
     };
     for (let r = 0; r < ROWS; r++) {
@@ -339,6 +355,7 @@ const game = {
     s.buffer = input.jump ? 0.1 : Math.max(0, s.buffer - dt);
     s.coyote = s.ground ? 0.1 : Math.max(0, s.coyote - dt);
     s.cool = Math.max(0, s.cool - dt);
+    s.safe = Math.max(0, s.safe - dt);
 
     if (input.butt && s.cool <= 0 && (s.ground || !s.airUsed)) {
       if (move !== 0) p.dir = move;
@@ -608,7 +625,7 @@ const game = {
           f.stun = 1.6;
           kit.beep(300, 60);
         } else if (f.stun <= 0) {
-          die(kit, s);
+          hurt(kit, s);
         }
       }
     }
@@ -624,7 +641,7 @@ const game = {
         k.y += k.vy * dt;
         const hit = Math.abs(k.x - p.x) < 18 && p.y + 13 > k.y && p.y - 13 < k.y + 44;
         const landed = solid(s, Math.floor(k.x / T), Math.floor((k.y + 44) / T));
-        if (hit && s.charge <= 0) die(kit, s);
+        if (hit && s.charge <= 0) hurt(kit, s);
         if (hit && s.charge > 0) { s.score += 15; say(s, "not today."); }
         if (hit || landed || k.y > ROWS * T) {
           burst(kit, s, k.x, k.y + 36, 10, "#", "#d9584a", 220);
@@ -686,8 +703,18 @@ const game = {
         s.stop = 0.07;
         kit.beep(240, 110);
       } else if (dx < 19 && Math.abs(dy) < 21) {
-        die(kit, s);
+        hurt(kit, s);
       }
+    }
+
+    for (const g of s.grass) {
+      if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
+      g.got = true;
+      s.shield = true;
+      s.score += 5;
+      burst(kit, s, g.x, g.y, 12, "\"", "#9ccc65", 180);
+      say(s, "goat grass. one bite is free.");
+      kit.beep(540, 70);
     }
 
     for (const t of s.tins) {
@@ -797,6 +824,15 @@ const game = {
       ctx.fillText("|$|", t.x, t.y + 4 + bob);
     }
 
+    ctx.fillStyle = "#9ccc65";
+    for (const g of s.grass) {
+      if (g.got || Math.abs(g.x - cam.x - 240) > 260) continue;
+      const sway = Math.sin(s.t * 2.5 + g.x) * 2;
+      ctx.fillText("\\ | /", g.x + sway, g.y - 1);
+      ctx.fillText("\\\\|//", g.x, g.y + 8);
+      if (Math.floor(s.t * 3) % 2 === 0) ctx.fillText("*", g.x + sway, g.y - 11);
+    }
+
     ctx.fillStyle = "#6ea8dc";
     for (let i = 0; i < 4; i++) ctx.fillText("|", s.fx - 8, s.fy + 4 - i * 12);
     const wave = Math.sin(s.t * 6) * 2;
@@ -872,10 +908,19 @@ const game = {
       ctx.restore();
     }
     ctx.save();
+    if (s.safe > 0 && Math.floor(s.t * 14) % 2 === 0) ctx.globalAlpha = 0.35;
     ctx.translate(p.x, p.y + s.squash * 16);
     ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
     kit.body(ctx, pose, 1.9);
     ctx.restore();
+    if (s.shield) {
+      ctx.font = "bold 12px monospace";
+      ctx.fillStyle = "#9ccc65";
+      for (let i = 0; i < 3; i++) {
+        const a = s.t * 3 + i * 2.1;
+        ctx.fillText("\"", p.x + Math.cos(a) * 23, p.y + Math.sin(a) * 19);
+      }
+    }
 
     ctx.font = "bold 12px monospace";
     for (const b of s.bits) {
@@ -894,6 +939,11 @@ const game = {
     ctx.textAlign = "left";
     ctx.fillStyle = "#c8963c";
     ctx.fillText("score " + s.score, 12, 12);
+    if (s.shield) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#9ccc65";
+      ctx.fillText("\\|/ grass", 240, 12);
+    }
     ctx.textAlign = "right";
     ctx.fillStyle = "#6ea8dc";
     ctx.fillText(this.levels[s.level].name, 468, 12);
