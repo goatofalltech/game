@@ -2,7 +2,7 @@
 const game = (() => {
 const game = {
   title: "GOAT EATS TIN",
-  hello: "Press to jump. Eat the tins. Touch neither the storm nor the rock.",
+  hello: "Press to jump. Eat tins. The red julebrus forgives one mistake.",
 
   start(kit) {
     this.kit = kit;
@@ -20,11 +20,23 @@ const game = {
     this.alive = true;
     this.shake = 0;
     this.chew = 0;
+    this.bottle = null;
+    this.bottleIn = 2.8;
+    this.drunk = 0;
+    this.fizz = false;
+    this.grace = 0;
+    this.words = "";
+    this.wordsFor = 0;
   },
 
   ground(px) {
     const ramp = Math.min(1, this.t / 70);
     return 570 - this.kit.mountain((this.scroll + px) / 50) * (120 + 110 * ramp);
+  },
+
+  say(text) {
+    this.words = text;
+    this.wordsFor = 1.6;
   },
 
   burst(x, y, color, sign, n) {
@@ -47,7 +59,7 @@ const game = {
 
     if (input.jump) {
       this.vy = -250;
-      this.burst(this.GX - 14, this.y + 16, "#e8e6dc", ".", 4);
+      this.burst(this.GX - 14, this.y + 16, this.fizz ? "#d9574a" : "#e8e6dc", this.fizz ? "o" : ".", 4);
       this.kit.beep(420, 40);
     }
     this.vy = Math.min(320, this.vy + 620 * dt);
@@ -61,6 +73,32 @@ const game = {
       this.next = 2.4 + this.kit.rand() * 1.4;
     }
 
+    this.bottleIn -= dt;
+    if (this.bottleIn <= 0 && !this.bottle) {
+      const top = this.SKY + 100;
+      const bottom = this.ground(440) - 90;
+      this.bottle = { x: 430, y: top + this.kit.rand() * Math.max(0, bottom - top) };
+      this.bottleIn = 12 + this.kit.rand() * 6;
+    }
+
+    if (this.bottle) {
+      const b = this.bottle;
+      b.x -= speed * dt;
+      if (Math.abs(b.x - this.GX) < 32 && Math.abs(b.y - this.y) < 38) {
+        this.bottle = null;
+        this.drunk += 1;
+        this.fizz = true;
+        this.chew = 0.5;
+        this.say("julebrus. i permit this.");
+        this.burst(b.x, b.y, "#d9574a", "o", 16);
+        this.kit.beep(1180, 120);
+      } else if (b.x < -30) {
+        this.bottle = null;
+      }
+    }
+
+    const lines = ["tin. adequate.", "a fine vintage.", "i read the label. good.",
+      "crunch. as expected.", "this one held beans.", "more tin than meal. good."];
     for (let i = this.tins.length - 1; i >= 0; i--) {
       const c = this.tins[i];
       c.x -= speed * dt;
@@ -69,6 +107,7 @@ const game = {
         this.eaten += 1;
         this.chew = 0.4;
         this.shake = 0.15;
+        this.say(lines[Math.floor(this.kit.rand() * lines.length)]);
         this.burst(c.x, c.y, "#c8963c", "*", 10);
         this.kit.beep(880, 70);
       } else if (c.x < -30) {
@@ -87,18 +126,39 @@ const game = {
 
     this.shake = Math.max(0, this.shake - dt);
     this.chew = Math.max(0, this.chew - dt);
-    this.score = Math.floor(this.t) + this.eaten * 5;
+    this.grace = Math.max(0, this.grace - dt);
+    this.wordsFor = Math.max(0, this.wordsFor - dt);
+    this.score = Math.floor(this.t) + this.eaten * 5 + this.drunk * 3;
 
     const zap = this.y - 15 <= this.SKY;
-    let rock = false;
+    let floor = 600;
     for (let dx = -17; dx <= 17; dx += 17) {
-      if (this.y + 15 >= this.ground(this.GX + dx)) rock = true;
+      floor = Math.min(floor, this.ground(this.GX + dx));
     }
+    const rock = this.y + 15 >= floor;
     if (zap || rock) {
-      this.alive = false;
-      this.shake = 0.2;
-      this.burst(this.GX, this.y, zap ? "#6ea8dc" : "#9a8570", zap ? "$" : "#", 24);
-      this.kit.beep(110, 220);
+      if (this.fizz || this.grace > 0) {
+        if (this.fizz) {
+          this.fizz = false;
+          this.grace = 0.8;
+          this.shake = 0.2;
+          this.say("the bubble died. not me.");
+          this.burst(this.GX, this.y, "#d9574a", "o", 24);
+          this.kit.beep(240, 150);
+        }
+        if (zap) {
+          this.y = this.SKY + 16;
+          this.vy = 130;
+        } else {
+          this.y = floor - 16;
+          this.vy = -270;
+        }
+      } else {
+        this.alive = false;
+        this.shake = 0.2;
+        this.burst(this.GX, this.y, zap ? "#6ea8dc" : "#9a8570", zap ? "$" : "#", 24);
+        this.kit.beep(110, 220);
+      }
     }
   },
 
@@ -154,6 +214,20 @@ const game = {
       ctx.fillText("'---'", c.x, c.y + 11);
     }
 
+    if (this.bottle) {
+      const b = this.bottle;
+      ctx.font = "bold 13px monospace";
+      ctx.fillStyle = "#c8963c";
+      ctx.fillText("=", b.x, b.y - 24);
+      ctx.fillStyle = "#d9574a";
+      ctx.fillText("| |", b.x, b.y - 13);
+      ctx.fillText("/###\\", b.x, b.y - 1);
+      ctx.fillStyle = "#e8e6dc";
+      ctx.fillText("|JUL|", b.x, b.y + 11);
+      ctx.fillStyle = "#d9574a";
+      ctx.fillText("|###|", b.x, b.y + 23);
+    }
+
     ctx.save();
     ctx.translate(this.GX, this.y);
     ctx.rotate(Math.max(-0.3, Math.min(0.4, this.vy / 800)));
@@ -162,9 +236,28 @@ const game = {
     ctx.restore();
 
     ctx.font = "bold 14px monospace";
+    if (this.fizz) {
+      ctx.fillStyle = "#d9574a";
+      for (let i = 0; i < 14; i++) {
+        const a = i * Math.PI / 7 + this.t * 2;
+        ctx.fillText(i % 2 ? "o" : "°", this.GX + Math.cos(a) * 37, this.y + Math.sin(a) * 34);
+      }
+    }
+
     for (const b of this.bits) {
       ctx.fillStyle = b.color;
       ctx.fillText(b.sign, b.x, b.y);
+    }
+
+    if (this.wordsFor > 0) {
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "left";
+      const wy = this.y < this.SKY + 70 ? this.y + 46 : this.y - 44;
+      ctx.fillStyle = "#141413";
+      ctx.fillRect(this.GX - 14, wy - 9, this.words.length * 7.3 + 8, 18);
+      ctx.fillStyle = "#e8e6dc";
+      ctx.fillText(this.words, this.GX - 10, wy);
+      ctx.textAlign = "center";
     }
 
     ctx.fillStyle = "#141413";
