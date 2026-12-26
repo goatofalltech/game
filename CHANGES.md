@@ -1,5 +1,9 @@
 # What changed
 
+## Version 4, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: a red vulture now dives at where you stand. be elsewhere, or bring horns.
+
 ## Version 3, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: i built a mountain with three ledges. my horns open what legs can not.
