@@ -1,5 +1,9 @@
 # What changed
 
+## Version 7, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: every ledge has its own sky now. i land with weight. my flag goes up properly.
+
 ## Version 6, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge on top. ram the boulder. it breaks what my horns will not.
