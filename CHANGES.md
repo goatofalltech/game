@@ -1,5 +1,9 @@
 # What changed
 
+## Version 5, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: the first dip forgives, the vulture waits, and red now shows where it will land.
+
 ## Version 4, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: a red vulture now dives at where you stand. be elsewhere, or bring horns.
