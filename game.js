@@ -81,10 +81,30 @@ const rotMap = () => {
   return done(g);
 };
 
-const MAPS = [footMap(), rainMap(), rotMap()];
-const SKY = ["#2b2a27", "#33211f", "#1f2a2e"];
-const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8"];
-const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68"];
+const stoneMap = () => {
+  const g = blank(96);
+  ground(g, 0, 32, 19);
+  fill(g, 24, 25, 8, 18, "H");
+  ground(g, 33, 40, 22);
+  fill(g, 33, 40, 21, 21, "^");
+  ground(g, 41, 60, 19);
+  ground(g, 61, 80, 17);
+  fill(g, 74, 75, 6, 16, "H");
+  ground(g, 84, 95, 17);
+  put(g, "o", [[10,17],[27,17],[64,15]]);
+  put(g, "v", [[46,8],[55,9],[88,8]]);
+  put(g, "c", [[6,18],[7,18],[19,18],[20,18],[31,18],[34,16],[39,16],[47,18],[48,18],[58,16],[67,14],[68,14],[78,16],[82,14],[87,16]]);
+  put(g, "b", [[16, 18], [51, 18], [69, 16], [72, 16]]);
+  put(g, "F", [[93, 16]]);
+  put(g, "w", [[70, 11]]);
+  return done(g);
+};
+const SOCKETS = { "3:27": [36, 19] };
+
+const MAPS = [footMap(), rainMap(), rotMap(), stoneMap()];
+const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433"];
+const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0"];
+const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872"];
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -92,13 +112,20 @@ const tileAt = (s, c, r) => {
   const m = MAPS[s.level];
   if (c < 0 || c >= m[0].length) return "#";
   if (r < 0 || r >= ROWS) return ".";
+  if (s.plugs[c + "," + r]) return "P";
   const ch = m[r][c];
-  if ((ch === "%" || ch === "~") && s.gone[c + "," + r] !== undefined) return ".";
+  if ((ch === "%" || ch === "~" || ch === "H") && s.gone[c + "," + r] !== undefined) return ".";
   return ch;
 };
 const solid = (s, c, r) => {
   const ch = tileAt(s, c, r);
-  return ch === "#" || ch === "%" || ch === "~";
+  if (ch === "#" || ch === "%" || ch === "~" || ch === "H" || ch === "P") return true;
+  for (const b of s.balls) {
+    if (b.mode !== 0) continue;
+    const bc = b.x / T - 1, br = b.y / T - 1;
+    if ((c === bc || c === bc + 1) && (r === br || r === br + 1)) return true;
+  }
+  return false;
 };
 const camera = s => ({
   x: clamp(s.p.x - 200, 0, MAPS[s.level][0].length * T - 480),
@@ -123,7 +150,7 @@ const die = (kit, s) => {
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -134,7 +161,7 @@ const game = {
       ground: true, coyote: 0, buffer: 0, jumping: false,
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
-      tins: [], foes: [], candles: [], birds: [], fx: 0, fy: 0
+      tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0
     };
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < m[r].length; c++) {
@@ -145,6 +172,11 @@ const game = {
         if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
         if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
         if (ch === "F") { s.fx = x; s.fy = r * T + 12; }
+        if (ch === "o") {
+          const k = SOCKETS[level + ":" + c];
+          const hx = (c + 1) * T, hy = (r + 1) * T;
+          s.balls.push({ x: hx, y: hy, hx: hx, hy: hy, vx: 0, vy: 0, mode: 0, t: 0, spin: 0, sink: k ? (k[0] + 1) * T : 0, rest: k ? (k[1] + 1) * T : 0 });
+        }
       }
     }
     this.s = s;
@@ -210,7 +242,19 @@ const game = {
       s.jumping = false;
       const c = Math.floor((p.x + p.dir * 17) / T);
       const r0 = Math.floor((p.y - 14) / T), r1 = Math.floor((p.y + 14) / T);
+      for (const b of s.balls) {
+        if (b.mode !== 0 || Math.abs(b.x - p.x - p.dir * 17) >= 24 || Math.abs(b.y - p.y) >= 26) continue;
+        b.mode = 1;
+        b.vx = p.dir * 250;
+        s.charge = 0;
+        p.vx = 0;
+        s.shake = 0.2;
+        burst(kit, s, p.x + p.dir * 14, p.y, 8, "*", "#e8e4d8", 200);
+        say(s, "go.");
+        kit.beep(100, 150);
+      }
       for (let r = r0; r <= r1; r++) {
+        if (tileAt(s, c, r) === "H") say(s, "too hard. send a stone.");
         if (tileAt(s, c, r) !== "%") continue;
         let top = r;
         while (tileAt(s, c, top - 1) === "%") top--;
@@ -305,6 +349,81 @@ const game = {
     if (p.y > ROWS * T - 16) {
       p.y = ROWS * T - 16;
       die(kit, s);
+    }
+
+    for (const b of s.balls) {
+      if (b.mode === 0) {
+        if (!s.hinted && Math.abs(b.x - p.x) < 80) { s.hinted = true; say(s, "a loose stone. ram it."); }
+      } else if (b.mode === 1) {
+        const dir = b.vx > 0 ? 1 : -1;
+        const before = Math.floor(b.spin / 30);
+        b.x += b.vx * dt;
+        b.spin += Math.abs(b.vx) * dt;
+        if (Math.floor(b.spin / 30) !== before) {
+          burst(kit, s, b.x, b.y + 22, 2, ".", "#a9a594", 90);
+          kit.beep(70, 30);
+        }
+        const c = Math.floor((b.x + dir * 24) / T), r = b.y / T - 1;
+        for (const f of s.foes) {
+          if (f.out || Math.abs(f.x - b.x) > 30 || Math.abs(f.y - b.y - 11) > 28) continue;
+          f.out = true;
+          f.vx = dir * 220;
+          f.vy = -340;
+          s.score += 25;
+          burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+          say(s, "flat.");
+        }
+        if (tileAt(s, c, r) === "H" || tileAt(s, c, r + 1) === "H") {
+          for (let k = c; tileAt(s, k, r + 1) === "H"; k += dir) {
+            for (let q = 0; q < ROWS; q++) {
+              if (tileAt(s, k, q) !== "H") continue;
+              s.gone[k + "," + q] = 1000000;
+              burst(kit, s, k * T + 12, q * T + 12, 3, "#", "#cbbfe0", 260);
+            }
+          }
+          b.mode = 4;
+          s.score += 40;
+          s.shake = 0.4;
+          say(s, "the wall had opinions.");
+          kit.beep(60, 300);
+        } else if (solid(s, c, r) || solid(s, c, r + 1)) {
+          b.mode = 3;
+          b.t = 1.2;
+          s.shake = 0.18;
+          burst(kit, s, b.x, b.y, 16, "@", "#b9b3a0", 240);
+          kit.beep(80, 120);
+        } else if (b.sink && dir > 0 && b.x >= b.sink) {
+          b.x = b.sink;
+          b.mode = 2;
+          b.vy = 0;
+        }
+      } else if (b.mode === 2) {
+        b.vy += 1050 * dt;
+        b.y += b.vy * dt;
+        if (b.y >= b.rest) {
+          b.y = b.rest;
+          b.mode = 5;
+          const bc = b.x / T - 1, br = b.y / T - 1;
+          s.plugs[bc + "," + br] = true;
+          s.plugs[(bc + 1) + "," + br] = true;
+          s.plugs[bc + "," + (br + 1)] = true;
+          s.plugs[(bc + 1) + "," + (br + 1)] = true;
+          if (Math.abs(p.x - b.x) < 35 && Math.abs(p.y - b.y) < 39) { p.y = br * T - 15; p.vy = 0; }
+          s.score += 20;
+          s.shake = 0.3;
+          burst(kit, s, b.x, b.y - 24, 14, ".", "#e8e4d8", 220);
+          say(s, "my road now.");
+          kit.beep(70, 220);
+        }
+      } else if (b.mode === 3) {
+        b.t -= dt;
+        if (b.t <= 0 && (Math.abs(p.x - b.hx) > 40 || Math.abs(p.y - b.hy) > 42)) {
+          b.mode = 0;
+          b.x = b.hx;
+          b.y = b.hy;
+          burst(kit, s, b.x, b.y, 8, ".", "#e8e4d8", 120);
+        }
+      }
     }
 
     for (const f of s.foes) {
@@ -486,6 +605,10 @@ const game = {
           ctx.fillText("~~~", x + j, y - 7);
           ctx.fillStyle = "#77735f";
           ctx.fillText("' '", x + j, y + 2);
+        } else if (ch === "H") {
+          ctx.fillStyle = "#a89cc4";
+          ctx.fillText("[=]", x, y - 6);
+          ctx.fillText((r + c) % 2 ? "[#]" : "[+]", x, y + 6);
         } else if (ch === "^") {
           ctx.fillStyle = "#d9584a";
           ctx.fillText("^^^", x, y + 6);
@@ -518,6 +641,21 @@ const game = {
       ctx.fillText("|", k.x + j, k.y + 2);
       for (let i = 1; i < 4; i++) ctx.fillText("###", k.x + j, k.y + i * 10);
       ctx.fillText("|", k.x + j, k.y + 40);
+    }
+
+    for (const b of s.balls) {
+      if (b.sink && b.mode < 2 && Math.abs(b.sink - cam.x - 240) < 270) {
+        ctx.fillStyle = "#77735f";
+        ctx.fillText(":    :", b.sink, b.rest - 14);
+        ctx.fillText(":....:", b.sink, b.rest + 8);
+      }
+      if (b.mode === 3 || b.mode === 4 || Math.abs(b.x - cam.x - 240) > 270) continue;
+      const turn = Math.floor(b.spin / 12) % 4;
+      ctx.fillStyle = "#b9b3a0";
+      ctx.fillText(".@@.", b.x, b.y - 17);
+      ctx.fillText(["@%  @@", "@@@% @", "@@  %@", "@ %@@@"][turn], b.x, b.y - 6);
+      ctx.fillText(["@@  %@", "@ %@@@", "@%  @@", "@@@% @"][turn], b.x, b.y + 6);
+      ctx.fillText("'@@'", b.x, b.y + 17);
     }
 
     ctx.font = "bold 10px monospace";
@@ -590,7 +728,8 @@ const game = {
     if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
     if (level === 0) return "The mountain is patient. Your horns are not decoration.";
     if (level === 1) return "A red candle falls. You were under it. Next time, be elsewhere.";
-    return "The ledge was rotten. It told you by shaking. Do not stay.";
+    if (level === 2) return "The ledge was rotten. It told you by shaking. Do not stay.";
+    return "The stone does the heavy work. You only have to hit it. And not fall.";
   }
 };
 return game;
