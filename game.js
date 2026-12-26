@@ -101,15 +101,35 @@ const stoneMap = () => {
 };
 const SOCKETS = { "3:27": [36, 19] };
 
-const MAPS = [footMap(), rainMap(), rotMap(), stoneMap()];
-const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433"];
-const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0"];
-const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872"];
+const pumpMap = () => {
+  const g = blank(80);
+  ground(g, 0, 15, 19);
+  ground(g, 16, 27, 13);
+  ground(g, 28, 35, 21);
+  fill(g, 28, 30, 20, 20, "^");
+  fill(g, 33, 35, 20, 20, "^");
+  ground(g, 36, 47, 13);
+  ground(g, 48, 63, 19);
+  ground(g, 58, 59, 18);
+  ground(g, 64, 79, 13);
+  put(g, "c", [[6,18],[7,18],[8,18],[14,14],[19,12],[20,12],[31,15],[32,15],[40,12],[45,12],[51,18],[52,18],[67,12],[68,12],[69,12]]);
+  put(g, "b", [[23, 12], [54, 18], [72, 12]]);
+  put(g, "v", [[42,6],[51,9]]);
+  put(g, "F", [[77, 12]]);
+  return done(g);
+};
+// green candles: column, row of the floor it stands on, row it rises to
+const PUMPS = { 4: [[14, 19, 13], [31, 21, 13], [62, 19, 13]] };
+
+const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap()];
+const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22"];
+const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4"];
+const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448"];
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const TUFT = [",w,", " ' ", "\"\" \"", "_*_"];
-const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff"];
+const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/"];
+const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a"];
 
 const weather = (ctx, s, cam) => {
   const L = s.level;
@@ -146,6 +166,11 @@ const weather = (ctx, s, cam) => {
       y = 300 + (i * 29) % 170 + Math.sin(s.t * 0.7 + i) * 8;
       ch = "~ ~  ~";
       ctx.fillStyle = "#2f4a48";
+    } else if (L === 4) {
+      x = bx + Math.sin(s.t + i) * 10;
+      y = by - s.t * 46;
+      ch = i % 3 ? "'" : "^";
+      ctx.fillStyle = "#4d6b40";
     } else {
       x = bx + Math.sin(s.t * 1.3 + i) * 18 - s.t * 12;
       y = by + s.t * 34;
@@ -189,6 +214,14 @@ const burst = (kit, s, x, y, n, ch, col, power) => {
   while (s.bits.length > 90) s.bits.shift();
 };
 const say = (s, words) => { s.words = words; s.wordT = 1.4; };
+const wake = (kit, s, u) => {
+  u.mode = 1;
+  u.t = 0.8;
+  s.shake = Math.max(s.shake, 0.1);
+  burst(kit, s, u.c * T + 24, u.floor - u.h, 8, "+", "#7fb069", 160);
+  say(s, "green. get on.");
+  kit.beep(330, 90);
+};
 const die = (kit, s) => {
   if (!s.alive || s.won) return;
   s.alive = false;
@@ -200,7 +233,7 @@ const die = (kit, s) => {
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -212,7 +245,9 @@ const game = {
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
-      stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0
+      stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
+      ride: -1,
+      pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
     };
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < m[r].length; c++) {
@@ -279,6 +314,25 @@ const game = {
       }
     }
     if (!s.alive || s.won) return;
+
+    for (let i = 0; i < s.pumps.length; i++) {
+      const u = s.pumps[i];
+      const before = u.h;
+      if (u.mode === 1) {
+        u.t -= dt;
+        if (u.t <= 0) u.mode = 2;
+      } else if (u.mode === 2) {
+        u.h = Math.min(u.max, u.h + 90 * dt);
+        if (u.h >= u.max) { u.mode = 3; u.t = 2.5; kit.beep(660, 60); }
+      } else if (u.mode === 3) {
+        u.t -= dt;
+        if (u.t <= 0) u.mode = 4;
+      } else if (u.mode === 4) {
+        u.h = Math.max(48, u.h - 70 * dt);
+        if (u.h <= 48) u.mode = 0;
+      }
+      if (s.ride === i) p.y -= u.h - before;
+    }
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (move !== 0 && s.charge <= 0) p.dir = move;
@@ -360,6 +414,7 @@ const game = {
       }
     }
     const fallSpeed = p.vy;
+    const prevY = p.y;
     p.y += p.vy * dt;
     const c0 = Math.floor((p.x - 11) / T), c1 = Math.floor((p.x + 10.9) / T);
     if (p.vy > 0) {
@@ -376,9 +431,28 @@ const game = {
         p.vy = 0;
       }
     }
+    let onPump = -1;
+    for (let i = 0; i < s.pumps.length; i++) {
+      const u = s.pumps[i];
+      const left = u.c * T, top = u.floor - u.h;
+      if (p.x + 11 <= left || p.x - 11 >= left + 48 || p.y - 15 >= u.floor) continue;
+      if (p.vy >= 0 && prevY + 15 <= top + 1 && p.y + 15 >= top) {
+        p.y = top - 15;
+        p.vy = 0;
+        s.jumping = false;
+        onPump = i;
+        if (u.mode === 0) wake(kit, s, u);
+      } else if (p.y + 15 > top + 1) {
+        if (s.charge > 0 && u.mode === 0) wake(kit, s, u);
+        p.x = p.x < left + 24 ? left - 11.01 : left + 59.01;
+        p.vx = 0;
+        s.charge = 0;
+      }
+    }
+    s.ride = onPump;
     const under = Math.floor((p.y + 16) / T);
     const was = s.ground;
-    s.ground = p.vy >= 0 && (solid(s, c0, under) || solid(s, c1, under));
+    s.ground = p.vy >= 0 && (onPump >= 0 || solid(s, c0, under) || solid(s, c1, under));
     if (s.ground) {
       s.airUsed = false;
       if (!was && fallSpeed > 220) {
@@ -705,6 +779,16 @@ const game = {
       }
     }
 
+    ctx.fillStyle = "#7fb069";
+    for (const u of s.pumps) {
+      const x = u.c * T + 24, top = u.floor - u.h;
+      if (Math.abs(x - cam.x - 240) > 280) continue;
+      const j = u.mode === 1 ? Math.sin(s.t * 80) * 2 : 0;
+      ctx.fillText("======", x + j, top + 4);
+      for (let y = top + 15; y < u.floor - 4; y += 12) ctx.fillText("|####|", x + j, y);
+      if (u.mode === 0 || u.mode === 1) ctx.fillText("^  ^", x + j, top - 7 - (Math.floor(s.t * 3) % 2) * 3);
+    }
+
     ctx.fillStyle = "#c8963c";
     for (const t of s.tins) {
       if (t.got || Math.abs(t.x - cam.x - 240) > 260) continue;
@@ -828,6 +912,7 @@ const game = {
     if (level === 0) return "The mountain is patient. Your horns are not decoration.";
     if (level === 1) return "A red candle falls. You were under it. Next time, be elsewhere.";
     if (level === 2) return "The ledge was rotten. It told you by shaking. Do not stay.";
+    if (level === 4) return "The green candle carries whoever stands on it. It does not catch.";
     return "The stone does the heavy work. You only have to hit it. And not fall.";
   }
 };
