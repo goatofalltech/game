@@ -21,6 +21,7 @@ const footMap = () => {
   ground(g, 11, 13, 18);
   ground(g, 14, 17, 17);
   ground(g, 18, 22, 19);
+  ground(g, 23, 24, 21);
   ground(g, 25, 37, 19);
   fill(g, 31, 32, 13, 18, "%");
   ground(g, 38, 39, 18);
@@ -33,7 +34,7 @@ const footMap = () => {
   put(g, "c", [[6,18],[7,18],[8,18],[15,15],[16,15],[23,16],[24,16],[34,18],[35,18],[36,18],[44,16],[54,14],[60,13],[61,13],[69,18]]);
   put(g, "b", [[45, 18], [71, 18]]);
   put(g, "F", [[73, 18]]);
-  put(g, "w", [[27, 14]]);
+  put(g, "w", [[29, 14]]);
   return done(g);
 };
 
@@ -340,7 +341,7 @@ const game = {
 
     for (const k of s.candles) {
       if (k.mode === 0) {
-        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = 0.25; kit.beep(600, 30); }
+        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = k.x < 720 ? 0.5 : 0.25; kit.beep(600, 30); }
       } else if (k.mode === 1) {
         k.t -= dt;
         if (k.t <= 0) { k.mode = 2; k.vy = 150; }
@@ -370,9 +371,11 @@ const game = {
         w.wait = Math.max(0, w.wait - dt);
         w.x = w.hx + Math.sin(w.clock * 1.7) * 24;
         w.y = w.hy + Math.sin(w.clock * 3.1) * 6;
-        if (w.wait <= 0 && Math.abs(w.hx - p.x) < 120 && Math.abs(p.y - w.hy) < 170) {
+        const reach = s.level === 0 ? 90 : 120;
+        if (w.wait <= 0 && (s.level > 0 || s.ground) && Math.abs(w.hx - p.x) < reach && Math.abs(p.y - w.hy) < 170) {
           w.mode = 1;
-          w.t = 0.45;
+          w.t = s.level === 0 ? 0.8 : 0.45;
+          if (s.level === 0) say(s, "it looks at me. move.");
           w.bx = w.x;
           w.by = w.y;
           w.tx = p.x;
@@ -384,7 +387,7 @@ const game = {
         if (w.t <= 0) { w.mode = 2; w.t = 0; kit.beep(520, 80); }
       } else {
         w.t += dt;
-        const u = Math.min(1, w.t / 1.3);
+        const u = Math.min(1, w.t / (s.level === 0 ? 1.7 : 1.3));
         const dip = Math.sin(u * Math.PI);
         w.x = w.bx + (w.tx - w.bx) * dip;
         w.y = w.by + (w.ty - w.by) * dip;
@@ -505,6 +508,12 @@ const game = {
     ctx.fillStyle = "#d9584a";
     for (const k of s.candles) {
       if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 260) continue;
+      if (k.mode === 1 || k.mode === 2) {
+        const col = Math.floor(k.x / T);
+        let r = Math.floor((k.y + 44) / T);
+        while (r < ROWS && !solid(s, col, r)) r++;
+        if (r < ROWS && Math.floor(s.t * 12) % 2 === 0) ctx.fillText(">!<", k.x, r * T - 5);
+      }
       const j = k.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
       ctx.fillText("|", k.x + j, k.y + 2);
       for (let i = 1; i < 4; i++) ctx.fillText("###", k.x + j, k.y + i * 10);
@@ -531,7 +540,7 @@ const game = {
       ctx.fillText(flap ? "\\\\_   _//" : "__     __", w.x + j, w.y - 6);
       ctx.fillText(w.out ? "(x)" : p.x < w.x ? "<o)" : "(o>", w.x + j, w.y + 1);
       ctx.fillText("^^", w.x + j, w.y + 10);
-      if (!w.out && w.mode === 1) ctx.fillText("x", w.tx, w.ty);
+      if (!w.out && w.mode > 0) ctx.fillText(w.mode === 1 && Math.floor(s.t * 10) % 2 ? "> x <" : ">x<", w.tx, w.ty);
     }
     if (s.charge > 0) {
       ctx.fillStyle = "#e8e4d8";
