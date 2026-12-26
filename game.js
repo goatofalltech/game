@@ -108,6 +108,56 @@ const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872"];
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
+const TUFT = [",w,", " ' ", "\"\" \"", "_*_"];
+const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff"];
+
+const weather = (ctx, s, cam) => {
+  const L = s.level;
+  ctx.font = "bold 12px monospace";
+  if (L === 0 || L === 3) {
+    for (let i = 0; i < 26; i++) {
+      const tw = Math.sin(s.t * 2 + i * 1.9) > 0.6;
+      ctx.fillStyle = tw ? "#a9a594" : "#4a4842";
+      ctx.fillText(tw ? "+" : ".", (i * 97 + 13) % 480, 34 + (i * 53) % 210);
+    }
+  }
+  if (L === 3) {
+    ctx.fillStyle = "#d8d2ea";
+    ctx.fillText(".-##-.", 384, 62);
+    ctx.fillText("(##  ##)", 384, 74);
+    ctx.fillText("(#### #)", 384, 86);
+    ctx.fillText("'-##-'", 384, 98);
+  }
+  for (let i = 0; i < 24; i++) {
+    const bx = i * 83 + 20, by = i * 137 + 40;
+    let x, y, ch;
+    if (L === 0) {
+      x = bx + s.t * 9 + Math.sin(s.t + i) * 14;
+      y = by - s.t * 7;
+      ch = i % 3 ? "." : "'";
+      ctx.fillStyle = "#8a7a4a";
+    } else if (L === 1) {
+      x = bx - s.t * 60;
+      y = by + s.t * 240;
+      ch = "/";
+      ctx.fillStyle = "#5c2f2a";
+    } else if (L === 2) {
+      x = bx + s.t * (10 + i % 4 * 5);
+      y = 300 + (i * 29) % 170 + Math.sin(s.t * 0.7 + i) * 8;
+      ch = "~ ~  ~";
+      ctx.fillStyle = "#2f4a48";
+    } else {
+      x = bx + Math.sin(s.t * 1.3 + i) * 18 - s.t * 12;
+      y = by + s.t * 34;
+      ch = i % 4 ? "." : "*";
+      ctx.fillStyle = "#7d7794";
+    }
+    x = ((x - cam.x * 0.5) % 500 + 500) % 500 - 10;
+    y = L === 2 ? y : (y % 500 + 500) % 500 - 10;
+    ctx.fillText(ch, x, y);
+  }
+};
+
 const tileAt = (s, c, r) => {
   const m = MAPS[s.level];
   if (c < 0 || c >= m[0].length) return "#";
@@ -161,7 +211,8 @@ const game = {
       ground: true, coyote: 0, buffer: 0, jumping: false,
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
-      tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0
+      tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
+      stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0
     };
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < m[r].length; c++) {
@@ -187,6 +238,25 @@ const game = {
     s.t += dt;
     s.shake = Math.max(0, s.shake - dt);
     s.wordT = Math.max(0, s.wordT - dt);
+    if (s.stop > 0) {
+      s.stop -= dt;
+      if (input.jump) s.buffer = 0.1;
+      return;
+    }
+    s.squash = Math.max(0, s.squash - dt * 1.6);
+    s.streakT = Math.max(0, s.streakT - dt);
+    if (s.won) {
+      s.raise = Math.min(1, s.raise + dt * 1.8);
+      if (s.winT < 1.2) {
+        const before = Math.floor(s.winT / 0.3);
+        s.winT += dt;
+        const n = Math.floor(s.winT / 0.3);
+        if (n !== before) {
+          burst(kit, s, s.fx - 70 + kit.rand() * 110, s.fy - 60 - kit.rand() * 70, 14, "+", n % 2 ? "#c8963c" : "#6ea8dc", 220);
+          kit.beep(520 + n * 110, 90);
+        }
+      }
+    }
     for (const b of s.bits) {
       b.t -= dt;
       b.vy += 700 * dt;
@@ -314,6 +384,7 @@ const game = {
       if (!was && fallSpeed > 220) {
         burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
         s.shake = Math.max(s.shake, 0.08);
+        s.squash = 0.22;
         kit.beep(150, 35);
       }
       for (const c of [c0, c1]) {
@@ -338,6 +409,14 @@ const game = {
       }
     }
     s.anim += Math.abs(p.vx) * dt / 165;
+    if (s.ground && s.charge <= 0 && Math.abs(p.vx) > 120) {
+      const n = Math.floor(s.anim * 5.5);
+      if (n !== s.steps) {
+        s.steps = n;
+        burst(kit, s, p.x - p.dir * 10, p.y + 14, 1, ".", "#8f8b7c", 70);
+        kit.beep(95, 12);
+      }
+    }
 
     r0 = Math.floor((p.y - 12) / T);
     r1 = Math.floor((p.y + 14) / T);
@@ -385,6 +464,7 @@ const game = {
           s.score += 40;
           s.shake = 0.4;
           say(s, "the wall had opinions.");
+          s.stop = 0.12;
           kit.beep(60, 300);
         } else if (solid(s, c, r) || solid(s, c, r + 1)) {
           b.mode = 3;
@@ -445,6 +525,7 @@ const game = {
         s.shake = 0.25;
         burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
         say(s, "off my ledge.");
+        s.stop = 0.07;
         kit.beep(130, 120);
       } else if (dx < 20 && Math.abs(dy) < 24) {
         if (p.vy > 40 && dy > 10) {
@@ -528,6 +609,7 @@ const game = {
         s.shake = 0.22;
         burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 240);
         say(s, horned ? "the air is mine too." : "sit down.");
+        s.stop = 0.07;
         kit.beep(240, 110);
       } else if (dx < 19 && Math.abs(dy) < 21) {
         die(kit, s);
@@ -541,7 +623,9 @@ const game = {
       s.score += 10;
       burst(kit, s, t.x, t.y, 7, "+", "#c8963c", 160);
       if (s.eaten % 5 === 0) say(s, ["tin. good.", "julebrus would help.", "i eat therefore i climb."][(s.eaten / 5 - 1) % 3]);
-      kit.beep(880, 50);
+      s.streak = s.streakT > 0 ? Math.min(8, s.streak + 1) : 0;
+      s.streakT = 0.7;
+      kit.beep(880 + s.streak * 90, 50);
     }
 
     if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
@@ -566,6 +650,7 @@ const game = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    weather(ctx, s, cam);
     ctx.font = "bold 12px monospace";
     ctx.fillStyle = SKY[s.level];
     const off = cam.x * 0.25;
@@ -589,6 +674,10 @@ const game = {
             ctx.fillText("===", x, y - 7);
             ctx.fillStyle = ROCKIN[s.level];
             ctx.fillText("%#%", x, y + 5);
+            if ((c * 13 + r) % 5 === 0) {
+              ctx.fillStyle = TUFTCOL[s.level];
+              ctx.fillText(TUFT[s.level], x, y - 15);
+            }
           } else {
             ctx.fillStyle = ROCKIN[s.level];
             ctx.fillText((c * 7 + r * 3) % 5 === 0 ? "# ." : " . ", x, y - 5);
@@ -626,7 +715,9 @@ const game = {
 
     ctx.fillStyle = "#6ea8dc";
     for (let i = 0; i < 4; i++) ctx.fillText("|", s.fx - 8, s.fy + 4 - i * 12);
-    ctx.fillText(s.won ? "#GOAT#>" : "###>", s.fx + (s.won ? 18 : 6), s.fy - 32);
+    const wave = Math.sin(s.t * 6) * 2;
+    if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
+    else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
 
     ctx.fillStyle = "#d9584a";
     for (const k of s.candles) {
@@ -688,9 +779,17 @@ const game = {
     let pose = "up";
     if (!s.ground) pose = "jump";
     else if (Math.abs(p.vx) > 20) pose = "w" + (Math.floor(s.anim * 11) % 4);
+    if (s.charge > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      ctx.translate(p.x - p.dir * 22, p.y);
+      if (p.dir < 0) ctx.scale(-1, 1);
+      kit.body(ctx, pose, 1.9);
+      ctx.restore();
+    }
     ctx.save();
-    ctx.translate(p.x, p.y);
-    if (p.dir < 0) ctx.scale(-1, 1);
+    ctx.translate(p.x, p.y + s.squash * 16);
+    ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
     kit.body(ctx, pose, 1.9);
     ctx.restore();
 
