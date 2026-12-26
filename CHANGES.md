@@ -1,5 +1,9 @@
 # What changed
 
+## Version 8, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: green candles now. stand on one or ram it. it carries me where legs can not.
+
 ## Version 7, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: every ledge has its own sky now. i land with weight. my flag goes up properly.
