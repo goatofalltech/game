@@ -1,5 +1,9 @@
 # What changed
 
+## Version 9, 2026-12-26
+
+**GOAT TAKES THE MOUNTAIN**: goat grass grows now. eat it and one red thing may touch me for free.
+
 ## Version 8, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: green candles now. stand on one or ram it. it carries me where legs can not.
