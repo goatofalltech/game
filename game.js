@@ -356,6 +356,10 @@ const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6
         if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
 */
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
+// red fish in the gaps: column, row of the ledge around them
+const FISH = [[[54, 17]], [[48, 17], [74, 18]], [[88, 14]], [[82, 17]], [], [], [[43, 16], [74, 16]], [[42, 18], [68, 16]], [], []];
+// a fish waits below, bubbles, then leaps. where it is in that round
+const fishClock = (f, t) => (t + f.off) % 3.2;
 // chickens: column, row of the floor under them. none in the high wind
 const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], []];
 
@@ -668,6 +672,8 @@ const game = {
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
+      fishHint: false,
+      fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       slick: false, glide: false, hang: 0, grip: 1,
       fly: false, flaps: false, flutter: 0, henHint: false,
@@ -724,6 +730,13 @@ const game = {
           burst(kit, s, s.fx - 70 + kit.rand() * 110, s.fy - 60 - kit.rand() * 70, 14, "+", n % 2 ? "#c8963c" : "#6ea8dc", 220);
           kit.beep(520 + n * 110, 90);
         }
+      }
+    }
+    for (const f of s.fish) {
+      if (f.out && f.y < 700) {
+        f.vy += 900 * dt;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
       }
     }
     for (const b of s.bits) {
@@ -1248,6 +1261,13 @@ const game = {
           w.vy = -300;
           clank(kit, s, c, w.x, w.y, 30, "litter has reach.");
         }
+        for (const f of s.fish) {
+          if (f.out || fishClock(f, s.t) < 2.1 || Math.abs(f.x - c.x) > 20 || Math.abs(f.y - c.y) > 24) continue;
+          f.out = true;
+          f.vx = c.vx > 0 ? 220 : -220;
+          f.vy = -300;
+          clank(kit, s, c, f.x, f.y, 35, "tinned fish.");
+        }
         for (const w of s.wicks) {
           if (w.out || Math.abs(w.x - c.x) > 14 || c.y > w.y + 12 || c.y < w.floor - 170) continue;
           w.out = true;
@@ -1432,6 +1452,45 @@ const game = {
       burst(kit, s, g.x, g.y, 12, "\"", "#9ccc65", 180);
       say(s, "goat grass. one bite is free.");
       kit.beep(540, 70);
+    }
+
+    for (const f of s.fish) {
+      if (f.out) continue;
+      const c = fishClock(f, s.t), before = fishClock(f, s.t - dt);
+      const high = s.level === 0 ? 40 : 52;
+      f.y = c < 2.1 ? f.lip + 90 : f.lip + 90 - (90 + high) * Math.sin((c - 2.1) / 1.1 * Math.PI);
+      const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
+      if (dx < 240 && c >= 1.6 && before < 1.6) kit.beep(170, 60);
+      if (dx < 300 && c >= 2.1 && before < 2.1) {
+        burst(kit, s, f.x, f.lip + 14, 9, "~", "#8ca3ba", 180);
+        kit.beep(450, 50);
+      }
+      if (!s.fishHint && dx < 130 && c >= 1.6 && c < 2.1) {
+        s.fishHint = true;
+        say(s, "bubbles. on a mountain.");
+      }
+      if (c < 2.1) continue;
+      const horned = s.charge > 0 && dx < 30 && Math.abs(dy) < 28;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+      if (horned || stomped) {
+        f.out = true;
+        f.vx = p.dir * (horned ? 260 : 70);
+        f.vy = horned ? -360 : 80;
+        if (!horned) {
+          p.vy = -360;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 35;
+        s.shake = 0.22;
+        s.stop = 0.08;
+        burst(kit, s, f.x, f.y, 16, "~", "#8ca3ba", 280);
+        say(s, horned ? "caught one." : "a stepping fish.");
+        kit.beep(330, 60);
+        kit.beep(990, 80);
+      } else if (dx < 17 && Math.abs(dy) < 22) {
+        hurt(kit, s);
+      }
     }
 
     for (const h of s.hens) {
@@ -1741,6 +1800,33 @@ const game = {
     }
 
     ctx.font = "bold 12px monospace";
+    for (const f of s.fish) {
+      if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
+      const c = fishClock(f, s.t);
+      if (f.out) {
+        ctx.fillStyle = "#8a4a44";
+        ctx.fillText(f.vx > 0 ? "><((x>" : "<x))><", f.x, f.y);
+        continue;
+      }
+      ctx.fillStyle = "#8ca3ba";
+      ctx.fillText(Math.floor(s.t * 3) % 2 ? "~ ~ ~" : " ~ ~ ", f.x, f.lip + 22);
+      ctx.fillStyle = "#d9584a";
+      if (c >= 1.6 && c < 2.1) {
+        const rise = (c - 1.6) * 30;
+        ctx.fillText("o", f.x - 9, f.lip + 16 - rise);
+        ctx.fillText(".", f.x + 3, f.lip + 10 - rise);
+        ctx.fillText("o", f.x + 11, f.lip + 20 - rise);
+        if (Math.floor(s.t * 12) % 2 === 0) ctx.fillText("!", f.x, f.lip - 10);
+      } else if (c >= 2.1) {
+        const up = c < 2.65;
+        const wag = Math.floor(s.t * 14) % 2 ? 2 : -2;
+        ctx.fillText(up ? "/^\\" : ">v<", f.x + (up ? 0 : wag), f.y - 13);
+        ctx.fillText(up ? "|o|" : "|%|", f.x, f.y - 4);
+        ctx.fillText(up ? "|%|" : "|o|", f.x, f.y + 5);
+        ctx.fillText(up ? ">^<" : "\\v/", f.x + (up ? wag : 0), f.y + 14);
+      }
+    }
+
     for (const w of s.birds) {
       if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
       const j = w.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
@@ -1791,6 +1877,12 @@ const game = {
       }
       for (const w of s.wicks) {
         if (!w.out && Math.abs(w.x - cam.x - 240) < 270 && dark(w.x, w.y) > 0.5) ctx.fillText("oo", w.x, w.y + 1);
+      }
+      for (const f of s.fish) {
+        const c = fishClock(f, s.t);
+        if (f.out || c < 1.6 || Math.abs(f.x - cam.x - 240) > 270) continue;
+        if (c < 2.1) ctx.fillText("o . o", f.x, f.lip + 12 - (c - 1.6) * 30);
+        else if (dark(f.x, f.y) > 0.5) ctx.fillText("o", f.x, f.y);
       }
       ctx.fillStyle = "#c9ced4";
       for (const c of s.cans) {
@@ -1947,8 +2039,8 @@ const game = {
     // what the flag saw. it stays out of the way of the goat
     if (s.won) {
       const top = p.y - cam.y < 240 ? 290 : 64;
-      const reds = s.foes.length + s.birds.length + s.wicks.length;
-      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length;
+      const reds = s.foes.length + s.birds.length + s.wicks.length + s.fish.length;
+      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length;
       const clean = s.eaten === s.tins.length;
       ctx.fillStyle = "#141413";
       ctx.fillRect(84, top, 312, 118);
