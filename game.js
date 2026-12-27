@@ -33,6 +33,8 @@ const footMap = () => {
   fill(g, 66, 66, 13, 18, "%");
   put(g, "c", [[6,18],[7,18],[8,18],[15,15],[16,15],[23,16],[24,16],[34,18],[35,18],[36,18],[44,16],[54,14],[60,13],[61,13],[69,18]]);
   put(g, "b", [[45, 18], [71, 18]]);
+  // two tins too high for legs. a chicken gets you there
+  put(g, "c", [[20,13],[21,13]]);
   put(g, "F", [[73, 18]]);
   put(g, "w", [[29, 14]]);
   return done(g);
@@ -293,6 +295,8 @@ const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6
         if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
 */
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
+// chickens: column, row of the floor under them. none in the high wind
+const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]]];
 
 const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap()];
 // goat grass: column, row
@@ -471,6 +475,10 @@ const die = (kit, s) => {
   if (!s.alive || s.won) return;
   s.alive = false;
   s.shake = 0.35;
+  if (s.fly) {
+    s.fly = false;
+    burst(kit, s, s.p.x, s.p.y - 20, 14, "'", "#e8e4d8", 200);
+  }
   burst(kit, s, s.p.x, s.p.y, 22, "*", "#d9584a", 320);
   kit.beep(110, 260);
 };
@@ -506,6 +514,8 @@ const game = {
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false,
       slick: false, glide: false,
+      fly: false, flaps: false, flutter: 0, henHint: false,
+      hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
@@ -634,6 +644,19 @@ const game = {
       kit.beep(420, 50);
     }
 
+    // one flap in the air, but not when the floor is about to take the jump anyway
+    if (s.fly && s.flaps && s.buffer > 0 && s.coyote <= 0 && !s.ground && s.charge <= 0 &&
+        (p.vy <= 0 || !solid(s, Math.floor(p.x / T), Math.floor((p.y + 45) / T)))) {
+      p.vy = -310;
+      s.jumping = true;
+      s.flaps = false;
+      s.buffer = 0;
+      burst(kit, s, p.x, p.y - 18, 8, "'", "#e8e4d8", 150);
+      say(s, "fly, baby.");
+      kit.beep(600, 40);
+      kit.beep(900, 60);
+    }
+
     for (const q of s.pans) {
       if (q.lit) { q.t += dt; continue; }
       if (!s.hinted && Math.abs(q.x - p.x) < 100) { s.hinted = true; say(s, "cold coal. ram it."); }
@@ -697,6 +720,15 @@ const game = {
       p.vx += clamp(target - p.vx, -acc, acc);
       p.vy = Math.min(520, p.vy + 1050 * dt);
       if (s.jumping && !input.hold && p.vy < -160) p.vy = -160;
+      if (s.fly && !s.ground && input.hold && p.vy > 80 && s.flutter > 0) {
+        p.vy = 80;
+        const beat = Math.floor(s.flutter * 7);
+        s.flutter -= dt;
+        if (Math.floor(s.flutter * 7) !== beat) {
+          burst(kit, s, p.x, p.y - 20, 1, "'", "#e8e4d8", 80);
+          kit.beep(250, 25);
+        }
+      }
     }
 
     if (gustOn(s.level, s.t) && !gustOn(s.level, s.t - dt)) kit.beep(260, 220);
@@ -766,6 +798,8 @@ const game = {
     if (s.ground) {
       s.airUsed = false;
       s.glide = false;
+      s.flaps = true;
+      s.flutter = 1.1;
       s.slick = tileAt(s, c0, under) === "I" || tileAt(s, c1, under) === "I";
       if (!was && fallSpeed > 220) {
         burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
@@ -1080,6 +1114,34 @@ const game = {
       kit.beep(540, 70);
     }
 
+    for (const h of s.hens) {
+      if (h.got) continue;
+      const dx = Math.abs(h.x - p.x), dy = Math.abs(h.y - p.y);
+      h.run = dx < 80 && dy < 50;
+      if (h.run) {
+        h.dir = h.x > p.x ? 1 : -1;
+        const ahead = Math.floor((h.x + h.dir * 12) / T), row = Math.floor(h.y / T);
+        if (!solid(s, ahead, row) && solid(s, ahead, row + 1)) h.x += h.dir * 70 * dt;
+      }
+      if (!s.henHint && dx < 110 && dy < 60) {
+        s.henHint = true;
+        say(s, "a chicken. use your horns.");
+        kit.beep(700, 40);
+      }
+      if (s.charge > 0 && dx < 30 && dy < 30) {
+        h.got = true;
+        s.fly = true;
+        s.flaps = true;
+        s.flutter = 1.1;
+        s.score += 15;
+        s.shake = Math.max(s.shake, 0.12);
+        burst(kit, s, h.x, h.y, 16, "'", "#e8e4d8", 220);
+        say(s, "mine now. jump twice.");
+        kit.beep(760, 50);
+        kit.beep(520, 90);
+      }
+    }
+
     for (const t of s.tins) {
       if (t.got || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
       t.got = true;
@@ -1191,6 +1253,18 @@ const game = {
       const bob = Math.sin(s.t * 4 + t.x) * 2;
       ctx.fillText("_=_", t.x, t.y - 6 + bob);
       ctx.fillText("|$|", t.x, t.y + 4 + bob);
+    }
+
+    for (const h of s.hens) {
+      if (h.got || Math.abs(h.x - cam.x - 240) > 260) continue;
+      const peck = !h.run && Math.floor(s.t * 2) % 3 === 0 ? 4 : 0;
+      const hop = h.run ? Math.abs(Math.sin(s.t * 18)) * 4 : 0;
+      ctx.fillStyle = "#c8963c";
+      ctx.fillText("w", h.x + h.dir * 5, h.y - 12 + peck - hop);
+      ctx.fillText(Math.floor(s.t * 10) % 2 && h.run ? "/ \\" : "' '", h.x, h.y + 8);
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText(h.dir > 0 ? "  o>" : "<o  ", h.x, h.y - 5 + peck - hop);
+      ctx.fillText(h.dir > 0 ? "=##)" : "(##=", h.x, h.y + 2 - hop);
     }
 
     ctx.fillStyle = "#9ccc65";
@@ -1384,6 +1458,16 @@ const game = {
     ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
     kit.body(ctx, pose, 1.9);
     ctx.restore();
+    if (s.fly) {
+      const x = p.x + p.dir * 5, y = p.y - 22 + s.squash * 20;
+      const up = !s.ground && Math.floor(s.t * 14) % 2 === 0;
+      ctx.font = "bold 12px monospace";
+      ctx.fillStyle = "#c8963c";
+      ctx.fillText("w", x + p.dir * 5, y - 12);
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText(p.dir > 0 ? "  o>" : "<o  ", x, y - 5);
+      ctx.fillText(s.ground ? "(##)" : up ? "\\(#)/" : "/(#)\\", x, y + 3);
+    }
     if (s.shield) {
       ctx.font = "bold 12px monospace";
       ctx.fillStyle = "#9ccc65";
@@ -1400,7 +1484,7 @@ const game = {
     }
     if (s.wordT > 0) {
       ctx.fillStyle = "#e8e4d8";
-      ctx.fillText(s.words, clamp(p.x, cam.x + 90, cam.x + 390), p.y - 34);
+      ctx.fillText(s.words, clamp(p.x, cam.x + 90, cam.x + 390), p.y - (s.fly ? 50 : 34));
     }
     ctx.restore();
 
@@ -1414,6 +1498,11 @@ const game = {
       ctx.textAlign = "center";
       ctx.fillStyle = "#9ccc65";
       ctx.fillText("\\|/ grass", 240, 12);
+    }
+    if (s.fly) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText("chicken: jump again, hold", 240, 32);
     }
     if (s.level === 5) {
       const blowing = gustOn(s.level, s.t);
