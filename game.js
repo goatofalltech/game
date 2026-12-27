@@ -522,6 +522,18 @@ const clank = (kit, s, c, x, y, points, words) => {
   kit.beep(160, 120);
 };
 
+// what i think when i arrive, one line for each ledge
+const ARRIVE = [
+  "one day all of this is below me.",
+  "the sky is selling. i am not.",
+  "do not stay on what shakes.",
+  "the stone works. i supervise.",
+  "something green that carries. rare.",
+  "the wind has rules. i read them.",
+  "the coal is cold. for now.",
+  "stopping is for other goats."
+];
+
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
@@ -538,7 +550,7 @@ const game = {
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false,
+      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
       slick: false, glide: false,
       fly: false, flaps: false, flutter: 0, henHint: false,
       hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
@@ -572,6 +584,8 @@ const game = {
   step(dt, input) {
     const s = this.s, kit = this.kit, p = s.p;
     s.t += dt;
+    if (s.t < dt * 1.5) kit.beep(330, 110);
+    if (s.t >= 0.22 && s.t - dt < 0.22) kit.beep(494, 160);
     s.shake = Math.max(0, s.shake - dt);
     s.wordT = Math.max(0, s.wordT - dt);
     if (s.stop > 0) {
@@ -839,6 +853,11 @@ const game = {
         s.shake = Math.max(s.shake, 0.08);
         s.squash = 0.22;
         kit.beep(150, 35);
+        const floorTile = tileAt(s, Math.floor(p.x / T), under);
+        if (onPump < 0 && (floorTile === "#" || floorTile === "I")) {
+          s.prints.push({ x: p.x, y: under * T + 11 });
+          while (s.prints.length > 24) s.prints.shift();
+        }
       }
       for (const c of [c0, c1]) {
         const k = c + "," + under;
@@ -1287,7 +1306,7 @@ const game = {
       s.won = true;
       s.score += 100;
       p.vx = 0;
-      say(s, "mine.");
+      say(s, "i am here.");
       burst(kit, s, s.fx, s.fy - 20, 30, "*", "#6ea8dc", 300);
       kit.beep(660, 260);
     }
@@ -1364,6 +1383,11 @@ const game = {
           ctx.fillText("^^^", x, y + 6);
         }
       }
+    }
+
+    ctx.fillStyle = "#c8963c";
+    for (const h of s.prints) {
+      if (Math.abs(h.x - cam.x - 240) < 260) ctx.fillText("u  u", h.x, h.y);
     }
 
     ctx.fillStyle = "#7fb069";
@@ -1662,6 +1686,41 @@ const game = {
     ctx.textAlign = "right";
     ctx.fillStyle = "#6ea8dc";
     ctx.fillText(this.levels[s.level].name, 468, 12);
+
+    // the way to the flag, small, at the bottom
+    const far = s.won ? 1 : clamp((p.x - 60) / (s.fx - 60), 0, 1);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#141413";
+    ctx.fillRect(146, 454, 196, 24);
+    ctx.font = "bold 12px monospace";
+    for (let i = 0; i <= 20; i++) {
+      const passed = i / 20 <= far;
+      ctx.fillStyle = passed ? "#e8e4d8" : "#5a5850";
+      ctx.fillText(passed ? "=" : ".", 156 + i * 8, 472 - i * 0.5);
+    }
+    ctx.fillStyle = "#c8963c";
+    ctx.fillText("*", 156 + far * 160, 466 - far * 10);
+    ctx.fillStyle = "#6ea8dc";
+    ctx.fillText("|>", 330, 460);
+
+    // arriving
+    if (s.t < 2.8 && s.alive && !s.won) {
+      ctx.globalAlpha = clamp((2.8 - s.t) / 0.5, 0, 1);
+      const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
+      ctx.fillStyle = "#141413";
+      ctx.fillRect(84, 66, 312, 86);
+      ctx.fillStyle = "#6ea8dc";
+      ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
+      ctx.fillText("ledge " + (s.level + 1), 240, 92);
+      ctx.font = "bold 18px monospace";
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillText(this.levels[s.level].name, 240, 114);
+      ctx.font = "bold 12px monospace";
+      ctx.fillStyle = "#c8963c";
+      ctx.fillText("> " + ARRIVE[s.level], 240, 138);
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   },
 
