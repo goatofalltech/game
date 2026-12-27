@@ -1,5 +1,9 @@
 # What changed
 
+## Version 13, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: something red hangs over the ledges now. wait it out, or cut its thread.
+
 ## Version 12, 2026-12-26
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge in the dark. ram the cold coal and it shows you the way.
