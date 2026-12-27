@@ -706,7 +706,62 @@ const topple = (kit, s, f) => {
   }
 };
 
-// what i think when i arrive, one line for each ledge
+// the horn drop lands. it takes what stands close, and breaks what i stand on
+const slam = (kit, s) => {
+  const p = s.p;
+  s.dive = false;
+  s.slamT = 0.25;
+  s.slamX = p.x;
+  s.slamY = p.y + 13;
+  s.shake = Math.max(s.shake, 0.3);
+  s.stop = 0.08;
+  burst(kit, s, p.x - 14, p.y + 12, 8, "#", "#e8e4d8", 240);
+  burst(kit, s, p.x + 14, p.y + 12, 8, "#", "#e8e4d8", 240);
+  say(s, "down.");
+  kit.beep(65, 220);
+  kit.beep(130, 80);
+  for (const f of s.foes) {
+    if (f.out || Math.abs(f.x - p.x) > 56 || Math.abs(f.y - p.y) > 22) continue;
+    if (f.armor > 0) {
+      f.armor--;
+      f.ding = 0.5;
+      f.stun = 1.4;
+      kit.beep(1400, 60);
+    } else {
+      f.out = true;
+      f.vx = f.x < p.x ? -230 : 230;
+      f.vy = -330;
+      s.score += 25;
+      say(s, "the floor said no to you.");
+    }
+  }
+  const under = Math.floor((p.y + 16) / T);
+  for (let c = Math.floor((p.x - 11) / T); c <= Math.floor((p.x + 10.9) / T); c++) {
+    const ch = tileAt(s, c, under);
+    if (ch === "%") breakLoose(kit, s, c, under);
+    if (ch === "~") s.crumb[c + "," + under] = 0.02;
+  }
+  for (const q of s.bells) {
+    if (q.cool <= 0 && Math.abs(q.x - p.x) < 40 && Math.abs(q.y - p.y) < 30) ring(kit, s, q);
+  }
+  for (const q of s.pans) {
+    if (!q.lit && Math.abs(q.x - p.x) < 40 && Math.abs(q.y - p.y) < 30) light(kit, s, q);
+  }
+  for (const q of s.cans) {
+    if (Math.abs(q.x - p.x) > 48 || Math.abs(q.y - p.y) > 28) continue;
+    q.vx = q.x < p.x ? -300 : 300;
+    q.vy = -240;
+    q.cool = 0.35;
+    q.chain = 0;
+  }
+  for (const k of s.kegs) {
+    if (k.mode === 0 && Math.abs(k.x - p.x) < 40 && Math.abs(k.y - p.y) < 30) boom(kit, s, k);
+  }
+};
+
+/* what i think when i arrive, one line for each ledge
+====
+*/
 const ARRIVE = [
   "one day all of this is below me.",
   "the sky is selling. i am not.",
@@ -739,6 +794,7 @@ const game = {
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
+      dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
       fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
@@ -782,6 +838,7 @@ const game = {
     if (s.t >= 0.22 && s.t - dt < 0.22) kit.beep(494, 160);
     s.shake = Math.max(0, s.shake - dt);
     s.wordT = Math.max(0, s.wordT - dt);
+    s.slamT = Math.max(0, s.slamT - dt);
     if (s.stop > 0) {
       s.stop -= dt;
       if (input.jump) s.buffer = 0.1;
@@ -869,9 +926,23 @@ const game = {
       if (move !== 0) p.dir = move;
       s.charge = 0.3;
       s.cool = 0.42;
-      if (!s.ground) s.airUsed = true;
+      if (!s.ground) {
+        s.airUsed = true;
+        if (!s.diveHint) {
+          s.diveHint = true;
+          say(s, "horns again. straight down.");
+        }
+      }
       burst(kit, s, p.x - p.dir * 10, p.y + 8, 5, "=", "#e8e4d8", 120);
       kit.beep(190, 70);
+    } else if (input.butt && s.hang <= 0 && !s.ground && s.airUsed && !s.dive && s.coyote <= 0) {
+      s.dive = true;
+      s.windup = 0.09;
+      s.charge = 0;
+      s.jumping = false;
+      p.vy = 0;
+      burst(kit, s, p.x, p.y, 6, "*", "#e8e4d8", 120);
+      kit.beep(700, 50);
     }
     if (s.buffer > 0 && s.coyote > 0) {
       p.vy = -430;
@@ -916,6 +987,9 @@ const game = {
       light(kit, s, q);
     }
 
+    // anything that throws me upward ends the drop
+    if (s.dive && (p.vy < 0 || s.hang > 0)) s.dive = false;
+
     if (s.hang > 0) {
       s.hang -= dt;
       p.vx = 0;
@@ -932,6 +1006,10 @@ const game = {
       } else if (move === -s.grip || s.hang <= 0) {
         s.hang = 0;
       } else p.dir = s.grip;
+    } else if (s.dive) {
+      s.windup -= dt;
+      p.vx = 0;
+      p.vy = s.windup > 0 ? 0 : 640;
     } else if (s.charge > 0) {
       s.charge -= dt;
       p.vx = p.dir * 300;
@@ -1045,7 +1123,7 @@ const game = {
       s.hinted = true;
       say(s, "it walks. run with it, then jump.");
     }
-    const drift = p.vx + s.carry + (!s.ground && gustOn(s.level, s.t) ? 100 : 0);
+    const drift = p.vx + s.carry + (!s.ground && !s.dive && gustOn(s.level, s.t) ? 100 : 0);
     p.x += drift * dt;
     let r0 = Math.floor((p.y - 15) / T), r1 = Math.floor((p.y + 14.9) / T);
     if (drift !== 0) {
@@ -1100,6 +1178,7 @@ const game = {
     const under = Math.floor((p.y + 16) / T);
     const was = s.ground;
     s.ground = p.vy >= 0 && (onPump >= 0 || solid(s, c0, under) || solid(s, c1, under));
+    if (s.dive && s.ground) slam(kit, s);
     if (s.ground) {
       s.airUsed = false;
       s.glide = false;
@@ -1441,7 +1520,18 @@ const game = {
         else f.x += f.dir * Math.min(92, 38 + s.level * 9) * dt;
       }
       const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
-      if (s.charge > 0 && dx < 30 && Math.abs(dy) < 28) {
+      if (s.dive && dx < 24 && dy > -4 && dy < 34) {
+        // no shield covers the top
+        f.out = true;
+        f.vx = p.dir * 120;
+        f.vy = -260;
+        s.score += f.armor > 0 ? 50 : 25;
+        s.shake = 0.25;
+        s.stop = 0.07;
+        burst(kit, s, f.x, f.y, 14, "*", "#e8e4d8", 260);
+        say(s, "from above.");
+        kit.beep(130, 120);
+      } else if (s.charge > 0 && dx < 30 && Math.abs(dy) < 28) {
         if (f.armor > 0 && (p.x - f.x) * f.dir > 0) {
           f.armor--;
           f.ding = 0.5;
@@ -1491,8 +1581,8 @@ const game = {
         k.y += k.vy * dt;
         const hit = Math.abs(k.x - p.x) < 18 && p.y + 13 > k.y && p.y - 13 < k.y + 44;
         const landed = solid(s, Math.floor(k.x / T), Math.floor((k.y + 44) / T));
-        if (hit && s.charge <= 0) hurt(kit, s);
-        if (hit && s.charge > 0) { s.score += 15; say(s, "not today."); }
+        if (hit && s.charge <= 0 && !s.dive) hurt(kit, s);
+        if (hit && (s.charge > 0 || s.dive)) { s.score += 15; say(s, "not today."); }
         if (hit || landed || k.y > ROWS * T) {
           burst(kit, s, k.x, k.y + 36, 10, "#", "#d9584a", 220);
           if (Math.abs(k.x - p.x) < 240) { s.shake = Math.max(s.shake, 0.1); kit.beep(80, 60); }
@@ -2101,6 +2191,20 @@ const game = {
       ctx.fillText("= = =", p.x - p.dir * 32, p.y - 4);
       ctx.fillText("- - -", p.x - p.dir * 38, p.y + 8);
     }
+    ctx.fillStyle = "#e8e4d8";
+    if (s.dive) {
+      for (let i = 0; i < 3; i++) {
+        ctx.fillText("|", p.x - 12 + i * 12, p.y - 28 - (i === 1 ? 10 : 0));
+        ctx.fillText(":", p.x - 12 + i * 12, p.y - 42 - (i === 1 ? 10 : 0));
+      }
+    }
+    if (s.slamT > 0) {
+      const wide = 12 + (0.25 - s.slamT) * 200;
+      ctx.fillText("<==", s.slamX - wide, s.slamY);
+      ctx.fillText("==>", s.slamX + wide, s.slamY);
+      ctx.fillText("^", s.slamX - wide * 0.6, s.slamY - 10);
+      ctx.fillText("^", s.slamX + wide * 0.6, s.slamY - 10);
+    }
     let pose = "up";
     if (!s.ground) pose = "jump";
     else if (Math.abs(p.vx) > 20) pose = "w" + (Math.floor(s.anim * 11) % 4);
@@ -2116,6 +2220,7 @@ const game = {
     if (s.safe > 0 && Math.floor(s.t * 14) % 2 === 0) ctx.globalAlpha = 0.35;
     const creak = s.hang > 0 && s.hang < 0.6 ? Math.sin(s.t * 80) * 2 : 0;
     ctx.translate(p.x, p.y + s.squash * 16 + creak);
+    if (s.dive) ctx.rotate(p.dir * 1.1);
     ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
     kit.body(ctx, pose, 1.9);
     ctx.restore();
