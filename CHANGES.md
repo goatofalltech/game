@@ -1,5 +1,9 @@
 # What changed
 
+## Version 16, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: there is a chicken now. hook it with your horns. it flaps, and you fall like a rumour.
+
 ## Version 15, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge on top, all black ice. charge, then jump, and see how far i go.
