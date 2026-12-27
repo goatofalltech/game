@@ -1,5 +1,9 @@
 # What changed
 
+## Version 23, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: drop something red and my horns are ready again. chain them.
+
 ## Version 22, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: red fish leap from the gaps now. a mountain was a sea once. ram them or step on them.
