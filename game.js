@@ -551,6 +551,37 @@ const clank = (kit, s, c, x, y, points, words) => {
   kit.beep(160, 120);
 };
 
+// whatever i throw keeps going, and takes the next one with it
+const topple = (kit, s, f) => {
+  const dir = f.vx > 0 ? 1 : -1;
+  for (const g of s.foes) {
+    if (g.out || Math.abs(g.x - f.x) > 28 || Math.abs(g.y - f.y) > 30) continue;
+    g.out = true;
+    g.vx = dir * 290;
+    g.vy = -220;
+    s.score += 50;
+    s.shake = Math.max(s.shake, 0.22);
+    s.stop = 0.08;
+    burst(kit, s, g.x, g.y, 14, "*", "#e8e4d8", 280);
+    say(s, "bear takes bear.");
+    kit.beep(110, 90);
+    kit.beep(880, 70);
+  }
+  for (const w of s.birds) {
+    if (w.out || Math.abs(w.x - f.x) > 30 || Math.abs(w.y - f.y) > 28) continue;
+    w.out = true;
+    w.vx = dir * 220;
+    w.vy = -260;
+    s.score += 50;
+    s.shake = Math.max(s.shake, 0.22);
+    s.stop = 0.08;
+    burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 260);
+    say(s, "bear can fly.");
+    kit.beep(240, 90);
+    kit.beep(880, 70);
+  }
+};
+
 // what i think when i arrive, one line for each ledge
 const ARRIVE = [
   "one day all of this is below me.",
@@ -576,7 +607,7 @@ const game = {
       level: level, t: 0, alive: true, won: false, score: 0, eaten: 0,
       p: { x: 60, y: 19 * T - 15, vx: 0, vy: 0, dir: 1 },
       ground: true, coyote: 0, buffer: 0, jumping: false,
-      charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0,
+      charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
@@ -649,6 +680,8 @@ const game = {
         f.vy += 900 * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
+        f.hot = f.hot === undefined ? 0.45 : f.hot - dt;
+        if (f.hot > 0 && s.alive && !s.won) topple(kit, s, f);
       }
     }
     for (const w of s.birds) {
@@ -1137,8 +1170,8 @@ const game = {
         for (const f of s.foes) {
           if (f.out || Math.abs(f.x - c.x) > 20 || Math.abs(f.y - c.y) > 22) continue;
           f.out = true;
-          f.vx = c.vx > 0 ? 220 : -220;
-          f.vy = -340;
+          f.vx = c.vx > 0 ? 300 : -300;
+          f.vy = -200;
           clank(kit, s, c, f.x, f.y, 25, "tin beats bear.");
         }
         for (const w of s.birds) {
@@ -1190,8 +1223,8 @@ const game = {
       const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
       if (s.charge > 0 && dx < 30 && Math.abs(dy) < 28) {
         f.out = true;
-        f.vx = p.dir * 260;
-        f.vy = -320;
+        f.vx = p.dir * 310;
+        f.vy = -200;
         s.score += 25;
         s.shake = 0.25;
         burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
@@ -1367,10 +1400,19 @@ const game = {
       s.streak = s.streakT > 0 ? Math.min(8, s.streak + 1) : 0;
       s.streakT = 0.7;
       kit.beep(880 + s.streak * 90, 50);
+      if (s.eaten === s.tins.length) {
+        s.score += 50;
+        s.shake = Math.max(s.shake, 0.15);
+        burst(kit, s, p.x, p.y - 10, 22, "$", "#c8963c", 300);
+        say(s, "not one tin left.");
+        kit.beep(1320, 90);
+        kit.beep(1760, 160);
+      }
     }
 
     if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
       s.won = true;
+      s.wonAt = s.t;
       s.score += 100;
       p.vx = 0;
       say(s, "i am here.");
@@ -1599,6 +1641,10 @@ const game = {
       ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
       ctx.fillText("(###)", f.x, f.y + 5);
       ctx.fillText(step ? "/  \\" : " || ", f.x, f.y + 11);
+      if (f.out && f.hot > 0) {
+        ctx.fillStyle = "#77735f";
+        ctx.fillText("= = =", f.x - (f.vx > 0 ? 32 : -32), f.y);
+      }
     }
 
     ctx.font = "bold 12px monospace";
@@ -1739,6 +1785,11 @@ const game = {
     ctx.textAlign = "left";
     ctx.fillStyle = "#c8963c";
     ctx.fillText("score " + s.score, 12, 12);
+    ctx.font = "bold 12px monospace";
+    ctx.fillStyle = s.eaten === s.tins.length ? "#c8963c" : "#8f8b7c";
+    ctx.fillText("tins " + s.eaten + "/" + s.tins.length, 12, 32);
+    ctx.font = "bold 14px monospace";
+    ctx.fillStyle = "#c8963c";
     if (s.shield) {
       ctx.textAlign = "center";
       ctx.fillStyle = "#9ccc65";
@@ -1793,6 +1844,31 @@ const game = {
       ctx.fillStyle = "#c8963c";
       ctx.fillText("> " + ARRIVE[s.level], 240, 138);
       ctx.globalAlpha = 1;
+    }
+
+    // what the flag saw. it stays out of the way of the goat
+    if (s.won) {
+      const top = p.y - cam.y < 240 ? 290 : 64;
+      const reds = s.foes.length + s.birds.length + s.wicks.length;
+      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length;
+      const clean = s.eaten === s.tins.length;
+      ctx.fillStyle = "#141413";
+      ctx.fillRect(84, top, 312, 118);
+      ctx.fillStyle = "#6ea8dc";
+      ctx.fillText("========== ledge taken ==========", 240, top + 12);
+      ctx.fillStyle = "#c8963c";
+      if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 240, top + 36);
+      ctx.fillStyle = "#d9584a";
+      if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 240, top + 56);
+      ctx.fillStyle = "#e8e4d8";
+      if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 240, top + 76);
+      if (s.winT > 0.95) {
+        let verdict = "> the rest can wait for me.";
+        if (down === reds) verdict = "> the ledge is quiet now.";
+        if (clean) verdict = "> clean plate.";
+        if (clean && down === reds) verdict = "> nothing left. as intended.";
+        ctx.fillText(verdict, 240, top + 102);
+      }
     }
     ctx.restore();
   },
