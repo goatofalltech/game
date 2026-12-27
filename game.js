@@ -360,7 +360,6 @@ const fishClock = (f, t) => (t + f.off) % 3.2;
 
 const RATS = [[[37, 19]], [[81, 19]], [[65, 15]], [[54, 19]], [[71, 13]], [[65, 18]], [[57, 16]], [[85, 15]], [[23, 13]], [[76, 13]], [[31, 19]], [], [[64, 17]], [], []];
 
-// sniper bots: column and the row of the floor they stand on
 const SNIPERS = [[[47, 19]], [[57, 17]], [], [[57, 19]], [], [], [], [[49, 18]], [], [], [], [], [[65, 17]], [], []];
 
 const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], [], [], [], [], []];
@@ -414,7 +413,6 @@ const BRIDGES = { 13: [[11, 18, 14, 26, 19], [38, 18, 41, 54, 19], [66, 16, 69, 
 
 const BURN_WAIT = 1.6, BURN = 105;
 
-// the tin rail: low thorns are jumped, high ones are sat under
 const railMap = () => {
   const g = blank(102);
   const teeth = (x0, x1) => {
@@ -435,7 +433,6 @@ const railMap = () => {
   put(g, "F", [[99, 18]]);
   return done(g);
 };
-// first column of the pit, last column, height of the rail, speed
 const SLEDS = { 14: [[12, 27, 19, 115], [38, 57, 19, 130], [68, 89, 19, 145]] };
 
 const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap(), woodMap(), bellMap(), screeMap(), tideMap(), echoMap(), stakeMap(), railMap()];
@@ -482,6 +479,11 @@ const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ",
 const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8", "#b09a70", "#d0b890", "#b890a8", "#e0a060", "#b8b8a0"];
 
 
+const moon = (ctx, s) => {
+ctx.fillStyle = "#8a8674";
+["  .-.", " /  |", "|   |", " \\  |", "  '-'"].forEach((t, i) => ctx.fillText(t, 400 - s.level * 20, 90 + s.level * 5 + i * 11));
+};
+
 const weather = (ctx, s, cam) => {
   const wind = gustOn(s.level, s.t);
   ctx.font = "bold 12px monospace";
@@ -501,7 +503,6 @@ const tileAt = (s, c, r) => {
   if (s.planks[c + "," + r]) return "R";
   const ch = m[r][c];
   if ((ch === "%" || ch === "~" || ch === "H" || ch === "A" || ch === "Z") && s.gone[c + "," + r] !== undefined) return ".";
-  // two kinds of rock. small letters are the ones that are away
   if (ch === "A") return s.flip ? "a" : "A";
   if (ch === "Z") return s.flip ? "Z" : "z";
   return ch;
@@ -649,7 +650,6 @@ const light = (kit, s, q) => {
   kit.beep(120, 110);
   kit.beep(720, 160);
 };
-// a rammed stake throws its bridge across
 const unroll = (kit, s, q) => {
   q.lit = 0;
   if (!q.paid) {
@@ -971,6 +971,7 @@ const game = {
     }
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
     if (move !== 0 && s.charge <= 0) p.dir = move;
 
     s.buffer = input.jump ? 0.1 : Math.max(0, s.buffer - dt);
@@ -1268,7 +1269,6 @@ const game = {
             kit.beep(240, 70);
             kit.beep(480, 110);
           }
-          // on a rolling sled the horns stay put
           if (q.v > 0 && q.x < q.x1 - 40) {
             s.charge = 0;
             p.vx = 0;
@@ -1298,7 +1298,9 @@ const game = {
         if (Math.abs(p.x - Number(at[0]) * T - 12) > 30 || Math.abs(p.y - Number(at[1]) * T - 12) > 34) delete s.gone[k];
       }
     }
-    s.anim += Math.abs(p.vx) * dt / 165;
+const paced = Math.floor(s.anim * 5.5);
+s.anim += Math.abs(p.vx) * dt / 165;
+if (s.ground && Math.abs(p.vx) > 100 && Math.floor(s.anim * 5.5) !== paced) kit.beep(s.slick ? 600 : 90, 14);
 
 
     r0 = Math.floor((p.y - 12) / T);
@@ -1898,6 +1900,7 @@ q.loot = [];
     ctx.textBaseline = "middle";
 
     weather(ctx, s, cam);
+    moon(ctx, s);
     ctx.font = "bold 12px monospace";
     ctx.fillStyle = SKY[s.level];
     const off = cam.x * 0.25;
@@ -2017,7 +2020,6 @@ ctx.fillText("' '", x + j, y + 2);
           ctx.fillText("v", q.x, q.y - 20);
         }
       }
-      // where the road will be
       if (q.lit < 0) {
         ctx.fillStyle = "#5a4a3a";
         for (let i = 0; i < n; i++) ctx.fillText("- -", x0 + i * T + 12, floor + 5);
@@ -2488,7 +2490,6 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     ctx.fillStyle = "#6ea8dc";
     ctx.fillText("|>", 330, 460);
 
-    // arriving
     if (s.t < 2.8 && s.alive && !s.won) {
       ctx.globalAlpha = clamp((2.8 - s.t) / 0.5, 0, 1);
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
@@ -2528,13 +2529,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
       if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 170, top + 56);
       ctx.fillStyle = "#e8e4d8";
       if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 170, top + 76);
-      if (s.winT > 0.95) {
-        let verdict = "> the rest can wait for me.";
-        if (down === reds) verdict = "> the ledge is quiet now.";
-        if (clean) verdict = "> clean plate.";
-        if (clean && down === reds) verdict = "> nothing left. as intended.";
-        ctx.fillText(verdict, 170, top + 102);
-      }
+if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as intended." : clean ? "> clean plate." : down === reds ? "> the ledge is quiet now." : "> the rest can wait for me.", 170, top + 102);
     }
     ctx.restore();
   },
