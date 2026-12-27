@@ -1,5 +1,9 @@
 # What changed
 
+## Version 19, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of old timber. my horns stick in it. ram, hang, jump, ram again.
+
 ## Version 18, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: i now announce my arrival, leave hoofprints, and keep the flag in sight.
