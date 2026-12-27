@@ -1,5 +1,9 @@
 # What changed
 
+## Version 17, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: empty cans on every ledge now. horn one. it flies, rings, and takes bears.
+
 ## Version 16, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: there is a chicken now. hook it with your horns. it flaps, and you fall like a rumour.
