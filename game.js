@@ -261,6 +261,30 @@ const screeMap = () => {
   return done(g);
 };
 
+// the red tide: the old sea comes back and climbs after me. a horned drain sends it down for a while
+const tideMap = () => {
+  const g = blank(84);
+  ground(g, 0, 11, 19);
+  ground(g, 12, 17, 17);
+  ground(g, 20, 27, 17);
+  ground(g, 28, 39, 15);
+  fill(g, 34, 34, 9, 14, "%");
+  ground(g, 43, 50, 14);
+  put(g, "^", [[48, 13]]);
+  ground(g, 51, 56, 12);
+  ground(g, 59, 68, 11);
+  ground(g, 69, 71, 9);
+  ground(g, 75, 83, 8);
+  put(g, "c", [[6,18],[7,18],[8,18],[15,16],[18,14],[19,14],[30,14],[41,12],[45,13],[54,11],[57,9],[58,9],[70,8],[73,6],[79,7]]);
+  put(g, "b", [[24, 16], [38, 14]]);
+  put(g, "B", [[66, 10]]);
+  put(g, "v", [[62, 4]]);
+  put(g, "d", [[37, 14], [61, 10]]);
+  put(g, "F", [[81, 7]]);
+  return done(g);
+};
+const TIDE_TOP = 232;
+
 // green candles: column, row of the floor it stands on, row it rises to
 const PUMPS = { 4: [[14, 19, 13], [31, 21, 13], [62, 19, 13]] };
 
@@ -277,9 +301,9 @@ const windMap = () => {
   return done(g);
 };
 // powder kegs: column, row
-const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]], [], [], [], [], []];
+const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]], [], [], [], [], [], []];
 // hanging wicks: column, row of the floor under them
-const WICKS = [[], [], [[24, 18]], [[43, 19]], [[44, 13]], [[35, 19]], [[58, 16]], [], [], [], []];
+const WICKS = [[], [], [[24, 18]], [[43, 19]], [[44, 13]], [[35, 19]], [[58, 16]], [], [], [], [], []];
 // how high a wick hangs: it waits, it shivers, it drops, it stays, it climbs
 const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6 ? 18 : 18 + 66 * (c - 2.6) / 0.6;
 // the high wind: still for two seconds, then it blows for two. it only takes what is in the air
@@ -393,25 +417,25 @@ const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6
 */
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 // red fish in the gaps: column, row of the ledge around them
-const FISH = [[[54, 17]], [[48, 17], [74, 18]], [[88, 14]], [[82, 17]], [], [], [[43, 16], [74, 16]], [[42, 18], [68, 16]], [], [], []];
+const FISH = [[[54, 17]], [[48, 17], [74, 18]], [[88, 14]], [[82, 17]], [], [], [[43, 16], [74, 16]], [[42, 18], [68, 16]], [], [], [], []];
 // a fish waits below, bubbles, then leaps. where it is in that round
 const fishClock = (f, t) => (t + f.off) % 3.2;
 // chickens: column, row of the floor under them. none in the high wind
-const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], []];
+const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], [], []];
 
-const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap(), woodMap(), bellMap(), screeMap()];
+const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap(), woodMap(), bellMap(), screeMap(), tideMap()];
 // empty cans: column, row of the floor under them
-const CANS = [[[41, 19]], [[35, 17]], [[41, 15]], [[14, 19]], [[51, 19]], [[31, 19]], [[50, 16]], [[30, 18]], [[10, 19]], [[8, 19]], [[8, 19]]];
+const CANS = [[[41, 19]], [[35, 17]], [[41, 15]], [[14, 19]], [[51, 19]], [[31, 19]], [[50, 16]], [[30, 18]], [[10, 19]], [[8, 19]], [[8, 19]], [[8, 19]]];
 // goat grass: column, row
-const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]], [[31, 18]], [[49, 15]], [[48, 17]], [[33, 11]], [[31, 18]], [[31, 18]]];
-const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22", "#222b38", "#2a2320", "#1c2c36", "#2e261c", "#2b2036", "#33291f"];
-const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4", "#e4eef6", "#f0d8b0", "#f2fbff", "#ead9b8", "#eadcf4", "#f2e2c4"];
-const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448", "#566477", "#665248", "#4a5e70", "#625644", "#62566e", "#6e6252"];
+const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]], [[31, 18]], [[49, 15]], [[48, 17]], [[33, 11]], [[31, 18]], [[31, 18]], [[22, 16]]];
+const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22", "#222b38", "#2a2320", "#1c2c36", "#2e261c", "#2b2036", "#33291f", "#35201f"];
+const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4", "#e4eef6", "#f0d8b0", "#f2fbff", "#ead9b8", "#eadcf4", "#f2e2c4", "#d6ece4"];
+const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448", "#566477", "#665248", "#4a5e70", "#625644", "#62566e", "#6e6252", "#4c6660"];
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ", " d ", "o.o"];
-const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8", "#b09a70"];
+const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ", " d ", "o.o", "@ ,"];
+const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8", "#b09a70", "#d0b890"];
 
 const weather = (ctx, s, cam) => {
   const L = s.level;
@@ -464,6 +488,11 @@ const weather = (ctx, s, cam) => {
       y = by - s.t * 28;
       ch = i % 3 ? "." : "'";
       ctx.fillStyle = "#a8603a";
+    } else if (L === 11) {
+      x = bx + Math.sin(s.t * 3 + i) * 6;
+      y = by - s.t * 34;
+      ch = i % 3 ? "o" : ".";
+      ctx.fillStyle = "#7a4a48";
     } else if (L === 4) {
       x = bx + Math.sin(s.t + i) * 10;
       y = by - s.t * 46;
@@ -689,13 +718,14 @@ const ARRIVE = [
   "stopping is for other goats.",
   "where legs end, the head begins.",
   "the rock changes sides. i do not.",
-  "the ground walks. i let it work for me."
+  "the ground walks. i let it work for me.",
+  "the sea wants it back. no."
 ];
 
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -712,6 +742,7 @@ const game = {
       fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
+      tide: 528, tideHold: 3, drains: [],
       slick: false, glide: false, hang: 0, grip: 1, carry: 0,
       fly: false, flaps: false, flutter: 0, henHint: false,
       hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
@@ -729,6 +760,7 @@ const game = {
         if (ch === "c") s.tins.push({ x: x, y: r * T + 12, got: false });
         if (ch === "l") s.pans.push({ x: x, y: r * T + 12, lit: false, t: 0 });
         if (ch === "G") s.bells.push({ x: x, y: r * T + 12, cool: 0, rung: false });
+        if (ch === "d") s.drains.push({ x: x, y: r * T + 12, used: false });
         if (ch === "b" || ch === "B") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: ch === "B" ? 2 : 0, turn: 0, ding: 0 });
         if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
         if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
@@ -1137,6 +1169,33 @@ const game = {
     if (p.y > ROWS * T - 16) {
       p.y = ROWS * T - 16;
       die(kit, s);
+    }
+
+    if (s.level === 11) {
+      if (!s.hinted && p.x > 150) {
+        s.hinted = true;
+        say(s, "the sea is coming. climb.");
+      }
+      for (const q of s.drains) {
+        if (q.used || s.charge <= 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
+        q.used = true;
+        s.tideHold = 3;
+        s.tide = Math.min(528, s.tide + 48);
+        s.score += 25;
+        s.shake = 0.3;
+        s.stop = 0.1;
+        burst(kit, s, q.x, q.y, 18, "~", "#8ca3ba", 300);
+        say(s, "drink that.");
+        kit.beep(300, 80);
+        kit.beep(150, 150);
+        kit.beep(75, 260);
+      }
+      if (s.tideHold > 0) s.tideHold -= dt;
+      else {
+        s.tide = Math.max(TIDE_TOP, s.tide - 17 * dt);
+        if (Math.floor(s.t / 1.1) !== Math.floor((s.t - dt) / 1.1)) kit.beep(s.tide - p.y < 80 ? 130 : 65, 90);
+      }
+      if (p.y + 10 > s.tide) die(kit, s);
     }
 
     for (const b of s.balls) {
@@ -2079,6 +2138,30 @@ const game = {
       }
     }
 
+    if (s.level === 11) {
+      ctx.font = "bold 12px monospace";
+      for (const q of s.drains) {
+        if (Math.abs(q.x - cam.x - 240) > 270) continue;
+        ctx.fillStyle = q.used ? "#5a5850" : "#6ea8dc";
+        ctx.fillText(q.used ? "_" : "\\o/", q.x, q.y - 8);
+        ctx.fillText("|", q.x, q.y + 1);
+        ctx.fillText("[###]", q.x, q.y + 8);
+      }
+      if (s.tide < cam.y + 490) {
+        ctx.globalAlpha = 0.6;
+        ctx.fillStyle = "#6a2a26";
+        ctx.fillRect(cam.x - 10, s.tide, 500, cam.y + 500 - s.tide);
+        ctx.globalAlpha = 1;
+        const roll = Math.floor(s.t * 6) % 2;
+        ctx.fillStyle = "#d9584a";
+        for (let i = 0; i < 12; i++) ctx.fillText((i + roll) % 2 ? "~^~~^~" : "^~~^~~", cam.x + i * 43, s.tide + 2);
+        ctx.fillStyle = "#a8443a";
+        for (let y = s.tide + 20, k = 0; y < cam.y + 490 && k < 8; y += 22, k++) {
+          for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 + Math.sin(s.t * 2 + k) * 10, y);
+        }
+      }
+    }
+
     ctx.font = "bold 12px monospace";
     for (const b of s.bits) {
       ctx.fillStyle = b.col;
@@ -2110,6 +2193,12 @@ const game = {
       ctx.textAlign = "center";
       ctx.fillStyle = "#f4f0e4";
       ctx.fillText("chicken: jump again, hold", 240, 32);
+    }
+    if (s.level === 11) {
+      const rows = Math.max(0, Math.floor((s.tide - p.y - 15) / T));
+      ctx.textAlign = "center";
+      ctx.fillStyle = s.tideHold > 0 ? "#6ea8dc" : "#d9584a";
+      ctx.fillText(s.tideHold > 0 ? "tide waits" : "tide " + rows + " below", 240, 32);
     }
     if (s.level === 9) {
       ctx.textAlign = "center";
@@ -2208,6 +2297,7 @@ const game = {
     if (level === 8) return "Old wood holds horns, but not for long. Jump, ram, jump.";
     if (level === 9) return "The bell moves the rock. Look what you stand on before you ring.";
     if (level === 10) return "The scree walks. Run with it and jump late. It throws you.";
+    if (level === 11) return "The tide does not hurry. Neither may you stop. Horn the drains.";
     return "The stone does the heavy work. You only have to hit it. And not fall.";
   }
 };
