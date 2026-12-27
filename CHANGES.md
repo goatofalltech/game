@@ -1,5 +1,9 @@
 # What changed
 
+## Version 35, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: the moon fills and the clouds sink as i climb. my hooves are heard now.
+
 ## Version 34, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: bots now snipe from my rocks. my horns send every shot back where it came from.
