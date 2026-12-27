@@ -299,6 +299,8 @@ const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]]];
 
 const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap()];
+// empty cans: column, row of the floor under them
+const CANS = [[[41, 19]], [[35, 17]], [[41, 15]], [[14, 19]], [[51, 19]], [[31, 19]], [[50, 16]], [[30, 18]]];
 // goat grass: column, row
 const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]], [[31, 18]], [[49, 15]], [[48, 17]]];
 const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22", "#222b38", "#2a2320", "#1c2c36"];
@@ -496,6 +498,30 @@ const hurt = (kit, s) => {
   kit.beep(200, 180);
 };
 
+const light = (kit, s, q) => {
+  q.lit = true;
+  s.score += 20;
+  s.shake = Math.max(s.shake, 0.18);
+  for (const f of s.foes) {
+    if (!f.out && Math.abs(f.x - q.x) < 120 && Math.abs(f.y - q.y) < 60) f.stun = 3;
+  }
+  burst(kit, s, q.x, q.y - 4, 18, "*", "#e8a050", 300);
+  say(s, "let there be coal.");
+  kit.beep(120, 110);
+  kit.beep(720, 160);
+};
+// the can flies into something
+const clank = (kit, s, c, x, y, points, words) => {
+  s.score += points + c.chain * 10;
+  c.chain++;
+  s.shake = Math.max(s.shake, 0.18);
+  s.stop = 0.06;
+  burst(kit, s, x, y, 12, "*", "#e8e4d8", 260);
+  say(s, c.chain > 1 ? "one can. still going." : words);
+  kit.beep(1500, 50);
+  kit.beep(160, 120);
+};
+
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
@@ -519,6 +545,8 @@ const game = {
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
+      canHint: false,
+      cans: CANS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 7, hx: a[0] * T + 12, hy: a[1] * T - 7, vx: 0, vy: 0, air: false, cool: 0, lost: 0, chain: 0, spin: 0 })),
       pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
     };
     for (let r = 0; r < ROWS; r++) {
@@ -661,16 +689,7 @@ const game = {
       if (q.lit) { q.t += dt; continue; }
       if (!s.hinted && Math.abs(q.x - p.x) < 100) { s.hinted = true; say(s, "cold coal. ram it."); }
       if (s.charge <= 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
-      q.lit = true;
-      s.score += 20;
-      s.shake = Math.max(s.shake, 0.18);
-      for (const f of s.foes) {
-        if (!f.out && Math.abs(f.x - q.x) < 120 && Math.abs(f.y - q.y) < 60) f.stun = 3;
-      }
-      burst(kit, s, q.x, q.y - 4, 18, "*", "#e8a050", 300);
-      say(s, "let there be coal.");
-      kit.beep(120, 110);
-      kit.beep(720, 160);
+      light(kit, s, q);
     }
 
     if (s.charge > 0) {
@@ -698,6 +717,20 @@ const game = {
         s.shake = 0.22;
         say(s, "loose.");
         kit.beep(90, 140);
+      }
+      for (const q of s.cans) {
+        if (q.cool > 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 28) continue;
+        q.vx = p.dir * 340;
+        q.vy = -230;
+        q.cool = 0.35;
+        q.chain = 0;
+        s.charge = 0;
+        p.vx = p.dir * 60;
+        s.shake = Math.max(s.shake, 0.12);
+        burst(kit, s, q.x, q.y, 8, "=", "#c9ced4", 180);
+        say(s, "bola.");
+        kit.beep(1300, 40);
+        kit.beep(620, 80);
       }
       for (const k of s.kegs) {
         if (k.mode !== 0 || Math.abs(k.x - p.x - p.dir * 15) >= 20 || Math.abs(k.y - p.y) >= 26) continue;
@@ -959,6 +992,102 @@ const game = {
           k.y = k.hy;
           burst(kit, s, k.x, k.y, 6, ".", "#e8a050", 100);
         }
+      }
+    }
+
+    for (const c of s.cans) {
+      c.cool = Math.max(0, c.cool - dt);
+      if (!s.canHint && s.level === 0 && Math.abs(c.x - p.x) < 90) {
+        s.canHint = true;
+        say(s, "an empty can. horn it.");
+      }
+      if (c.y > ROWS * T) {
+        c.lost += dt;
+        if (c.lost > 2 && Math.abs(p.x - c.hx) > 50) {
+          c.x = c.hx;
+          c.y = c.hy;
+          c.vx = 0;
+          c.vy = 0;
+          c.lost = 0;
+          c.air = false;
+        }
+        continue;
+      }
+      c.vy = Math.min(520, c.vy + 900 * dt);
+      const push = c.vx + (c.air && gustOn(s.level, s.t) ? 100 : 0);
+      c.x += push * dt;
+      c.spin += Math.abs(push) * dt;
+      if (push !== 0) {
+        const side = push > 0 ? 1 : -1;
+        const col = Math.floor((c.x + side * 8) / T);
+        if (solid(s, col, Math.floor(c.y / T))) {
+          c.x = side > 0 ? col * T - 8.01 : (col + 1) * T + 8.01;
+          c.vx = -c.vx * 0.75;
+          if (Math.abs(c.vx) > 60) kit.beep(1100, 25);
+        }
+      }
+      c.y += c.vy * dt;
+      const cc = Math.floor(c.x / T);
+      c.air = true;
+      if (c.vy > 0) {
+        const r = Math.floor((c.y + 7) / T);
+        if (solid(s, cc, r)) {
+          c.y = r * T - 7;
+          if (c.vy > 130) {
+            c.vy = -c.vy * 0.55;
+            kit.beep(900, 20);
+          } else {
+            c.vy = 0;
+            c.air = false;
+            const drag = (tileAt(s, cc, r) === "I" ? 30 : 170) * dt;
+            c.vx -= clamp(c.vx, -drag, drag);
+          }
+        }
+      } else if (solid(s, cc, Math.floor((c.y - 7) / T))) {
+        c.vy = -c.vy * 0.5;
+      }
+
+      if (Math.abs(c.vx) > 90 || Math.abs(c.vy) > 200) {
+        for (const f of s.foes) {
+          if (f.out || Math.abs(f.x - c.x) > 20 || Math.abs(f.y - c.y) > 22) continue;
+          f.out = true;
+          f.vx = c.vx > 0 ? 220 : -220;
+          f.vy = -340;
+          clank(kit, s, c, f.x, f.y, 25, "tin beats bear.");
+        }
+        for (const w of s.birds) {
+          if (w.out || Math.abs(w.x - c.x) > 22 || Math.abs(w.y - c.y) > 20) continue;
+          w.out = true;
+          w.vx = c.vx > 0 ? 200 : -200;
+          w.vy = -300;
+          clank(kit, s, c, w.x, w.y, 30, "litter has reach.");
+        }
+        for (const w of s.wicks) {
+          if (w.out || Math.abs(w.x - c.x) > 14 || c.y > w.y + 12 || c.y < w.floor - 170) continue;
+          w.out = true;
+          w.vy = -160;
+          clank(kit, s, c, w.x, w.y, 35, "snip. from here.");
+        }
+        for (const k of s.candles) {
+          if (k.mode !== 2 || Math.abs(k.x - c.x) > 16 || c.y < k.y || c.y > k.y + 44) continue;
+          k.mode = 3;
+          k.t = 1.2;
+          clank(kit, s, c, k.x, k.y + 30, 15, "red, meet rubbish.");
+        }
+        for (const q of s.pans) {
+          if (q.lit || Math.abs(q.x - c.x) > 16 || Math.abs(q.y - c.y) > 24) continue;
+          light(kit, s, q);
+        }
+      }
+
+      if (p.vy > 40 && Math.abs(c.x - p.x) < 18 && c.y - p.y > 8 && c.y - p.y < 28) {
+        p.vy = -330;
+        s.jumping = false;
+        s.airUsed = false;
+        c.vy = 160;
+        burst(kit, s, c.x, c.y, 5, "=", "#c9ced4", 120);
+        kit.beep(500, 40);
+        kit.beep(1000, 40);
       }
     }
 
@@ -1267,6 +1396,21 @@ const game = {
       ctx.fillText(h.dir > 0 ? "=##)" : "(##=", h.x, h.y + 2 - hop);
     }
 
+    for (const c of s.cans) {
+      if (c.y > ROWS * T || Math.abs(c.x - cam.x - 240) > 260) continue;
+      ctx.fillStyle = "#c9ced4";
+      if (!c.air && Math.abs(c.vx) < 5) {
+        ctx.fillText(".--.", c.x, c.y - 5);
+        ctx.fillText("|//|", c.x, c.y + 3);
+      } else {
+        ctx.fillText(["(==)", "(//)", "(||)", "(\\\\)"][Math.floor(c.spin / 9) % 4], c.x, c.y);
+        if (Math.abs(c.vx) > 90) {
+          ctx.fillStyle = "#77735f";
+          ctx.fillText("- -", c.x - (c.vx > 0 ? 24 : -24), c.y);
+        }
+      }
+    }
+
     ctx.fillStyle = "#9ccc65";
     for (const g of s.grass) {
       if (g.got || Math.abs(g.x - cam.x - 240) > 260) continue;
@@ -1412,6 +1556,10 @@ const game = {
       }
       for (const w of s.wicks) {
         if (!w.out && Math.abs(w.x - cam.x - 240) < 270 && dark(w.x, w.y) > 0.5) ctx.fillText("oo", w.x, w.y + 1);
+      }
+      ctx.fillStyle = "#c9ced4";
+      for (const c of s.cans) {
+        if (Math.abs(c.x - cam.x - 240) < 260 && dark(c.x, c.y) > 0.5 && Math.sin(s.t * 5) > 0.3) ctx.fillText("=", c.x, c.y);
       }
       ctx.fillStyle = "#c8963c";
       for (const t of s.tins) {
