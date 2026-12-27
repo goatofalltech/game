@@ -53,7 +53,8 @@ const rainMap = () => {
   ground(g, 76, 91, 19);
   put(g, "v", [[22,8],[27,8],[45,6],[54,8],[58,8],[61,8],[80,10],[83,10]]);
   put(g, "c", [[7,18],[8,18],[19,16],[24,16],[25,16],[32,14],[44,13],[48,13],[56,16],[66,16],[68,13],[74,15],[78,18],[87,18]]);
-  put(g, "b", [[38, 16], [85, 18]]);
+  put(g, "b", [[38, 16]]);
+  put(g, "B", [[85, 18]]);
   put(g, "F", [[89, 18]]);
   put(g, "w", [[36, 11]]);
   return done(g);
@@ -79,7 +80,8 @@ const rotMap = () => {
   put(g, "^", [[83, 13]]);
   ground(g, 90, 99, 14);
   put(g, "c", [[7,18],[17,16],[18,16],[29,15],[33,14],[37,13],[41,14],[51,13],[52,13],[53,13],[60,14],[71,13],[75,13],[83,10],[88,11]]);
-  put(g, "b", [[44, 14], [94, 13]]);
+  put(g, "b", [[44, 14]]);
+  put(g, "B", [[94, 13]]);
   put(g, "F", [[97, 13]]);
   put(g, "w", [[43, 9]]);
   return done(g);
@@ -136,7 +138,8 @@ const nightMap = () => {
   put(g, "^", [[79, 15], [80, 15]]);
   put(g, "l", [[9,18],[30,16],[47,15],[65,15],[77,15]]);
   put(g, "c", [[6,18],[7,18],[13,17],[25,14],[32,16],[40,13],[43,13],[51,15],[52,15],[60,15],[68,13],[71,14],[74,13],[82,15]]);
-  put(g, "b", [[20, 16], [55, 15], [83, 15]]);
+  put(g, "b", [[20, 16], [83, 15]]);
+  put(g, "B", [[55, 15]]);
   put(g, "F", [[85, 15]]);
   return done(g);
 };
@@ -185,7 +188,8 @@ const woodMap = () => {
   fill(g, 75, 75, 6, 23, "W");
   ground(g, 76, 87, 6);
   put(g, "c", [[6,18],[7,18],[8,18],[13,15],[13,12],[18,12],[19,12],[28,7],[34,11],[35,11],[44,8],[48,5],[54,9],[60,4],[67,10],[74,8],[79,5],[80,5]]);
-  put(g, "b", [[21, 12], [39, 11], [68, 10], [81, 5]]);
+  put(g, "b", [[21, 12], [39, 11], [68, 10]]);
+  put(g, "B", [[81, 5]]);
   put(g, "w", [[37, 7]]);
   put(g, "v", [[43, 3], [67, 4]]);
   put(g, "F", [[85, 5]]);
@@ -219,7 +223,8 @@ const bellMap = () => {
   ground(g, 97, 107, 13);
   put(g, "G", [[12,18],[33,18],[54,18],[88,12]]);
   put(g, "c", [[5,18],[6,18],[22,18],[23,18],[30,18],[44,17],[45,17],[52,16],[62,15],[67,13],[73,12],[84,11],[93,11],[99,12]]);
-  put(g, "b", [[37, 18], [77, 12], [101, 12]]);
+  put(g, "b", [[37, 18], [77, 12]]);
+  put(g, "B", [[101, 12]]);
   put(g, "v", [[46, 11], [93, 5]]);
   put(g, "F", [[105, 12]]);
   return done(g);
@@ -250,7 +255,8 @@ const screeMap = () => {
   ground(g, 83, 89, 19);
   put(g, "v", [[61,8],[64,8]]);
   put(g, "c", [[6,18],[7,18],[15,18],[18,18],[25,16],[26,15],[33,18],[42,18],[45,16],[48,18],[53,16],[60,16],[70,15],[72,16],[85,18]]);
-  put(g, "b", [[35, 18], [79, 18]]);
+  put(g, "b", [[79, 18]]);
+  put(g, "B", [[35, 18]]);
   put(g, "F", [[87, 18]]);
   return done(g);
 };
@@ -703,7 +709,7 @@ const game = {
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
-      fishHint: false, downed: 0, chain: 0, chainT: 0,
+      fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       slick: false, glide: false, hang: 0, grip: 1, carry: 0,
@@ -723,7 +729,7 @@ const game = {
         if (ch === "c") s.tins.push({ x: x, y: r * T + 12, got: false });
         if (ch === "l") s.pans.push({ x: x, y: r * T + 12, lit: false, t: 0 });
         if (ch === "G") s.bells.push({ x: x, y: r * T + 12, cool: 0, rung: false });
-        if (ch === "b") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0 });
+        if (ch === "b" || ch === "B") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: ch === "B" ? 2 : 0, turn: 0, ding: 0 });
         if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
         if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
         if (ch === "F") { s.fx = x; s.fy = r * T + 12; }
@@ -1349,9 +1355,26 @@ const game = {
 
     for (const f of s.foes) {
       if (f.out || Math.abs(f.x - p.x) > 340) continue;
+      f.ding = Math.max(0, f.ding - dt);
+      // a shield bear holds its ground and faces me. it is slow to turn around
+      const guard = f.armor > 0 && Math.abs(f.x - p.x) < 130 && Math.abs(f.y - p.y) < 80;
+      if (guard && !s.shieldHint) {
+        s.shieldHint = true;
+        say(s, "a shield. get behind it.");
+      }
       if (f.stun > 0) {
         f.stun -= dt;
+      } else if (guard) {
+        if ((p.x - f.x) * f.dir < 0) {
+          f.turn += dt;
+          if (f.turn > 0.9) {
+            f.dir = -f.dir;
+            f.turn = 0;
+            kit.beep(220, 40);
+          }
+        } else f.turn = 0;
       } else {
+        f.turn = 0;
         const ahead = Math.floor((f.x + f.dir * 13) / T);
         const row = Math.floor(f.y / T);
         const under = tileAt(s, ahead, row + 1);
@@ -1360,15 +1383,32 @@ const game = {
       }
       const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
       if (s.charge > 0 && dx < 30 && Math.abs(dy) < 28) {
-        f.out = true;
-        f.vx = p.dir * 310;
-        f.vy = -200;
-        s.score += 25;
-        s.shake = 0.25;
-        burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
-        say(s, "off my ledge.");
-        s.stop = 0.07;
-        kit.beep(130, 120);
+        if (f.armor > 0 && (p.x - f.x) * f.dir > 0) {
+          f.armor--;
+          f.ding = 0.5;
+          f.stun = 0.7;
+          s.charge = 0;
+          p.vx = -p.dir * 220;
+          p.vy = -220;
+          s.jumping = false;
+          s.shake = 0.25;
+          s.stop = 0.08;
+          burst(kit, s, f.x + f.dir * 13, f.y, f.armor ? 8 : 18, f.armor ? "*" : "]", "#a9bdd0", 280);
+          say(s, f.armor ? "clang. go around." : "shield broke.");
+          kit.beep(1400, 60);
+          kit.beep(90, 140);
+        } else {
+          say(s, f.armor > 0 ? "the back was open." : "off my ledge.");
+          if (f.armor > 0) s.score += 25;
+          f.out = true;
+          f.vx = p.dir * 310;
+          f.vy = -200;
+          s.score += 25;
+          s.shake = 0.25;
+          burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+          s.stop = 0.07;
+          kit.beep(130, 120);
+        }
       } else if (dx < 20 && Math.abs(dy) < 24) {
         if (p.vy > 40 && dy > 10) {
           p.vy = -330;
@@ -1865,6 +1905,17 @@ const game = {
       ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
       ctx.fillText("(###)", f.x, f.y + 5);
       ctx.fillText(step ? "/  \\" : " || ", f.x, f.y + 11);
+      if (f.armor > 0 && !f.out) {
+        const x = f.x + f.dir * 15;
+        ctx.font = "bold 12px monospace";
+        ctx.fillStyle = f.ding > 0 ? "#f4f0e4" : "#a9bdd0";
+        ctx.fillText(f.armor > 1 ? "[]" : "[/", x, f.y - 7);
+        ctx.fillText(f.armor > 1 ? "[]" : " ]", x, f.y + 1);
+        ctx.fillText(f.armor > 1 ? "[]" : "/]", x, f.y + 9);
+        if (f.turn > 0.35) ctx.fillText("?", f.x, f.y - 22);
+        if (f.ding > 0) ctx.fillText("CLANG", f.x, f.y - 24);
+        ctx.font = "bold 10px monospace";
+      }
       if (f.out && f.hot > 0) {
         ctx.fillStyle = "#77735f";
         ctx.fillText("= = =", f.x - (f.vx > 0 ? 32 : -32), f.y);
@@ -1945,7 +1996,10 @@ const game = {
       }
       ctx.fillStyle = "#d9584a";
       for (const f of s.foes) {
-        if (!f.out && Math.abs(f.x - cam.x - 240) < 270 && dark(f.x, f.y) > 0.5) ctx.fillText(f.stun > 0 ? "- -" : "o o", f.x, f.y - 3);
+        if (!f.out && Math.abs(f.x - cam.x - 240) < 270 && dark(f.x, f.y) > 0.5) {
+          ctx.fillText(f.stun > 0 ? "- -" : "o o", f.x, f.y - 3);
+          if (f.armor > 0) ctx.fillText("|", f.x + f.dir * 15, f.y + 1);
+        }
       }
       for (const w of s.wicks) {
         if (!w.out && Math.abs(w.x - cam.x - 240) < 270 && dark(w.x, w.y) > 0.5) ctx.fillText("oo", w.x, w.y + 1);
