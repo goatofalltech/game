@@ -1,5 +1,9 @@
 # What changed
 
+## Version 14, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: where you fell, i gave ground. wider rot, smaller gaps, slower red.
+
 ## Version 13, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: something red hangs over the ledges now. wait it out, or cut its thread.
