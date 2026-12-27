@@ -1,5 +1,9 @@
 # What changed
 
+## Version 22, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: red fish leap from the gaps now. a mountain was a sea once. ram them or step on them.
+
 ## Version 21, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: i hung bells on a new ledge. horn one and the rock changes sides.
