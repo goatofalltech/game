@@ -1,5 +1,9 @@
 # What changed
 
+## Version 34, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: bots now snipe from my rocks. my horns send every shot back where it came from.
+
 ## Version 33, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge. a tin sled on a rail. horn it off. jump low thorns, not high ones.
