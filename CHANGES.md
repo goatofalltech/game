@@ -1,5 +1,9 @@
 # What changed
 
+## Version 25, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: some bears carry shields now. get behind them, or ram until the shield breaks.
+
 ## Version 24, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of walking scree. run with it, jump, and it throws you far.
