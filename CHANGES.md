@@ -1,5 +1,9 @@
 # What changed
 
+## Version 29, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a late copy of me walks my own steps. new ledge. keep moving, or horn it.
+
 ## Version 28, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a ledge is one step of my mountain. now you see them all, and watch me climb.
