@@ -155,7 +155,119 @@ const windMap = () => {
 };
 // powder kegs: column, row
 const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]], []];
+// hanging wicks: column, row of the floor under them
+const WICKS = [[], [], [[24, 18]], [[43, 19]], [[44, 13]], [[35, 19]], [[58, 16]]];
+// how high a wick hangs: it waits, it shivers, it drops, it stays, it climbs
+const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6 ? 18 : 18 + 66 * (c - 2.6) / 0.6;
 // the high wind: still for two seconds, then it blows for two. it only takes what is in the air
+/*
+====
+<<<<
+  for (let c = Math.floor((k.x - 44) / T); c <= Math.floor((k.x + 44) / T); c++) {
+====
+  for (const w of s.wicks) {
+    if (w.out || Math.abs(w.x - k.x) > 64 || Math.abs(w.y - k.y) > 64) continue;
+    w.out = true;
+    w.vy = -300;
+    s.score += 35;
+  }
+  for (let c = Math.floor((k.x - 44) / T); c <= Math.floor((k.x + 44) / T); c++) {
+====
+<<<<
+      ride: -1, shield: false, safe: 0, kegHint: false, pans: [],
+====
+      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false,
+      wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
+====
+<<<<
+    if (!s.alive || s.won) return;
+
+    for (let i = 0; i < s.pumps.length; i++) {
+====
+    for (const w of s.wicks) {
+      if (w.out && w.y < 700) {
+        w.vy += 900 * dt;
+        w.y += w.vy * dt;
+      }
+    }
+    if (!s.alive || s.won) return;
+
+    for (let i = 0; i < s.pumps.length; i++) {
+====
+<<<<
+    for (const g of s.grass) {
+      if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
+====
+    for (const w of s.wicks) {
+      if (w.out) continue;
+      const c = s.t % 3.2;
+      w.y = w.floor - wickHigh(c);
+      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+      if (dx < 240 && c >= 1.7 && (s.t - dt) % 3.2 < 1.7) kit.beep(360, 70);
+      if (!s.wickHint && dx < 110) {
+        s.wickHint = true;
+        say(s, "a wick. wait, or cut it.");
+      }
+      const horned = s.charge > 0 && dx < 30 && p.y - 14 < w.y + 10 && p.y + 14 > w.floor - 170;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+      if (horned || stomped) {
+        w.out = true;
+        w.vy = -160;
+        if (!horned) {
+          p.vy = -330;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 35;
+        s.shake = 0.22;
+        s.stop = 0.08;
+        burst(kit, s, w.x, w.y, 14, "|", "#d9584a", 260);
+        say(s, horned ? "snip." : "hang lower.");
+        kit.beep(980, 40);
+        kit.beep(140, 140);
+      } else if (dx < 18 && Math.abs(dy) < 20) {
+        hurt(kit, s);
+      }
+    }
+
+    for (const g of s.grass) {
+      if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
+====
+<<<<
+    ctx.font = "bold 10px monospace";
+    for (const f of s.foes) {
+====
+    ctx.font = "bold 12px monospace";
+    for (const w of s.wicks) {
+      if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
+      const c = s.t % 3.2;
+      const j = !w.out && c > 1.3 && c < 1.7 ? Math.sin(s.t * 90) * 2 : 0;
+      ctx.fillStyle = "#8a4a44";
+      ctx.fillText("=+=", w.x, w.floor - 170);
+      if (!w.out) {
+        for (let y = w.floor - 160; y < w.y - 10; y += 10) ctx.fillText("|", w.x + j * (y - w.floor + 170) / 100, y);
+      }
+      ctx.fillStyle = w.out ? "#8a4a44" : "#d9584a";
+      ctx.fillText("/\\|/\\", w.x + j, w.y - 8);
+      ctx.fillText(w.out ? "{xx}" : "{oo}", w.x + j, w.y + 1);
+      ctx.fillText(Math.floor(s.t * 5) % 2 ? "/ vv \\" : "| vv |", w.x + j, w.y + 9);
+    }
+
+    ctx.font = "bold 10px monospace";
+    for (const f of s.foes) {
+====
+<<<<
+      ctx.fillStyle = "#c8963c";
+      for (const t of s.tins) {
+        if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
+====
+      for (const w of s.wicks) {
+        if (!w.out && Math.abs(w.x - cam.x - 240) < 270 && dark(w.x, w.y) > 0.5) ctx.fillText("oo", w.x, w.y + 1);
+      }
+      ctx.fillStyle = "#c8963c";
+      for (const t of s.tins) {
+        if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
+*/
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 
 const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap()];
@@ -301,6 +413,12 @@ const boom = (kit, s, k) => {
     w.vy = -360;
     s.score += 30;
   }
+  for (const w of s.wicks) {
+    if (w.out || Math.abs(w.x - k.x) > 64 || Math.abs(w.y - k.y) > 64) continue;
+    w.out = true;
+    w.vy = -300;
+    s.score += 35;
+  }
   for (let c = Math.floor((k.x - 44) / T); c <= Math.floor((k.x + 44) / T); c++) {
     for (let r = Math.floor((k.y - 30) / T); r <= Math.floor((k.y + 8) / T); r++) {
       if (tileAt(s, c, r) === "%") breakLoose(kit, s, c, r);
@@ -357,7 +475,8 @@ const game = {
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1, shield: false, safe: 0, kegHint: false, pans: [],
+      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false,
+      wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
       pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
@@ -424,6 +543,12 @@ const game = {
       if (w.out && w.y < 700) {
         w.vy += 900 * dt;
         w.x += w.vx * dt;
+        w.y += w.vy * dt;
+      }
+    }
+    for (const w of s.wicks) {
+      if (w.out && w.y < 700) {
+        w.vy += 900 * dt;
         w.y += w.vy * dt;
       }
     }
@@ -865,6 +990,38 @@ const game = {
       }
     }
 
+    for (const w of s.wicks) {
+      if (w.out) continue;
+      const c = s.t % 3.2;
+      w.y = w.floor - wickHigh(c);
+      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+      if (dx < 240 && c >= 1.7 && (s.t - dt) % 3.2 < 1.7) kit.beep(360, 70);
+      if (!s.wickHint && dx < 110) {
+        s.wickHint = true;
+        say(s, "a wick. wait, or cut it.");
+      }
+      const horned = s.charge > 0 && dx < 30 && p.y - 14 < w.y + 10 && p.y + 14 > w.floor - 170;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+      if (horned || stomped) {
+        w.out = true;
+        w.vy = -160;
+        if (!horned) {
+          p.vy = -330;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 35;
+        s.shake = 0.22;
+        s.stop = 0.08;
+        burst(kit, s, w.x, w.y, 14, "|", "#d9584a", 260);
+        say(s, horned ? "snip." : "hang lower.");
+        kit.beep(980, 40);
+        kit.beep(140, 140);
+      } else if (dx < 18 && Math.abs(dy) < 20) {
+        hurt(kit, s);
+      }
+    }
+
     for (const g of s.grass) {
       if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
       g.got = true;
@@ -1049,6 +1206,22 @@ const game = {
       ctx.fillText("(===)", k.x, k.y + 7);
     }
 
+    ctx.font = "bold 12px monospace";
+    for (const w of s.wicks) {
+      if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
+      const c = s.t % 3.2;
+      const j = !w.out && c > 1.3 && c < 1.7 ? Math.sin(s.t * 90) * 2 : 0;
+      ctx.fillStyle = "#8a4a44";
+      ctx.fillText("=+=", w.x, w.floor - 170);
+      if (!w.out) {
+        for (let y = w.floor - 160; y < w.y - 10; y += 10) ctx.fillText("|", w.x + j * (y - w.floor + 170) / 100, y);
+      }
+      ctx.fillStyle = w.out ? "#8a4a44" : "#d9584a";
+      ctx.fillText("/\\|/\\", w.x + j, w.y - 8);
+      ctx.fillText(w.out ? "{xx}" : "{oo}", w.x + j, w.y + 1);
+      ctx.fillText(Math.floor(s.t * 5) % 2 ? "/ vv \\" : "| vv |", w.x + j, w.y + 9);
+    }
+
     ctx.font = "bold 10px monospace";
     for (const f of s.foes) {
       if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
@@ -1108,6 +1281,9 @@ const game = {
       ctx.fillStyle = "#d9584a";
       for (const f of s.foes) {
         if (!f.out && Math.abs(f.x - cam.x - 240) < 270 && dark(f.x, f.y) > 0.5) ctx.fillText(f.stun > 0 ? "- -" : "o o", f.x, f.y - 3);
+      }
+      for (const w of s.wicks) {
+        if (!w.out && Math.abs(w.x - cam.x - 240) < 270 && dark(w.x, w.y) > 0.5) ctx.fillText("oo", w.x, w.y + 1);
       }
       ctx.fillStyle = "#c8963c";
       for (const t of s.tins) {
