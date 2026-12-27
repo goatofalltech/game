@@ -360,6 +360,9 @@ const fishClock = (f, t) => (t + f.off) % 3.2;
 
 const RATS = [[[37, 19]], [[81, 19]], [[65, 15]], [[54, 19]], [[71, 13]], [[65, 18]], [[57, 16]], [[85, 15]], [[23, 13]], [[76, 13]], [[31, 19]], [], [[64, 17]], [], []];
 
+// sniper bots: column and the row of the floor they stand on
+const SNIPERS = [[[47, 19]], [[57, 17]], [], [[57, 19]], [], [], [], [[49, 18]], [], [], [], [], [[65, 17]], [], []];
+
 const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], [], [], [], [], []];
 
 
@@ -683,6 +686,24 @@ const ring = (kit, s, q) => {
 
 
 
+// a sniper bot aims for a moment, then fires along its row
+const shoot = (kit, s, f, p, dt) => {
+const dx = Math.abs(f.x - p.x);
+f.t -= dt;
+if (f.t > 0.8) f.dir = p.x > f.x ? 1 : -1;
+else if (f.t + dt > 0.8) {
+if (dx < 64 || dx > 260 || Math.abs(f.y - p.y) > 44) f.t = 1.1;
+else {
+kit.beep(920, 50);
+say(s, "a bot. horn its shot.");
+}
+} else if (f.t <= 0) {
+f.t = 2.6;
+s.slugs.push({ x: f.x + f.dir * 14, y: f.y, vx: f.dir * 150, back: false, t: 2.6 });
+kit.beep(200, 70);
+}
+};
+
 const topple = (kit, s, f) => {
   const dir = f.vx > 0 ? 1 : -1;
   for (const g of s.foes) {
@@ -802,8 +823,7 @@ const game = {
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
       dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
-      fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false,
-      deadAt: 0, idle: 0, scars: [], knocked: false,
+      fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false, deadAt: 0,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       tide: 528, tideHold: 3, drains: [],
@@ -813,6 +833,7 @@ const game = {
       fly: false, flaps: false, flutter: 0, henHint: false,
       sled: -1,
       sleds: (SLEDS[level] || []).map(a => ({ x: a[0] * T, x0: a[0] * T, x1: (a[1] + 1) * T - 96, y: a[2] * T, v: 0, speed: a[3] })),
+      slugs: [],
       ratHint: false,
       rats: RATS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: -1, out: false, vx: 0, vy: 0, loot: [], moving: false })),
       trail: [], echo: { awake: false, live: false, off: 0, x: 0, y: 0, dir: 1, ground: 1, paid: false },
@@ -820,7 +841,6 @@ const game = {
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
-      cans: [],
       pumps: (PUMPS[level] || []).map(a => ({ c: a[0], floor: a[1] * T, max: (a[1] - a[2]) * T, h: 48, mode: 0, t: 0 }))
     };
     for (let r = 0; r < ROWS; r++) {
@@ -842,6 +862,7 @@ const game = {
         }
       }
     }
+    for (const a of SNIPERS[level]) s.foes.push({ x: a[0] * T + 12, y: a[1] * T - 11, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: 0, turn: 0, ding: 0, bot: 1, t: 1 });
     this.s = s;
   },
 
@@ -1319,81 +1340,81 @@ const game = {
       if (p.y + 10 > s.tide) die(kit, s);
     }
 
-    for (const b of s.balls) {
-      if (b.mode === 0) {
-        if (!s.hinted && Math.abs(b.x - p.x) < 80) { s.hinted = true; say(s, "a loose stone. ram it."); }
-      } else if (b.mode === 1) {
-        const dir = b.vx > 0 ? 1 : -1;
-        const before = Math.floor(b.spin / 30);
-        b.x += b.vx * dt;
-        b.spin += Math.abs(b.vx) * dt;
-        if (Math.floor(b.spin / 30) !== before) {
-          burst(kit, s, b.x, b.y + 22, 2, ".", "#a9a594", 90);
-          kit.beep(70, 30);
-        }
-        const c = Math.floor((b.x + dir * 24) / T), r = b.y / T - 1;
-        for (const f of s.foes) {
-          if (f.out || Math.abs(f.x - b.x) > 30 || Math.abs(f.y - b.y - 11) > 28) continue;
-          f.out = true;
-          f.vx = dir * 220;
-          f.vy = -340;
-          s.score += 25;
-          burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
-          say(s, "flat.");
-        }
-        if (tileAt(s, c, r) === "H" || tileAt(s, c, r + 1) === "H") {
-          for (let k = c; tileAt(s, k, r + 1) === "H"; k += dir) {
-            for (let q = 0; q < ROWS; q++) {
-              if (tileAt(s, k, q) !== "H") continue;
-              s.gone[k + "," + q] = 1000000;
-              burst(kit, s, k * T + 12, q * T + 12, 3, "#", "#cbbfe0", 260);
-            }
-          }
-          b.mode = 4;
-          s.score += 40;
-          s.shake = 0.4;
-          say(s, "the wall had opinions.");
-          s.stop = 0.12;
-          kit.beep(60, 300);
-        } else if (solid(s, c, r) || solid(s, c, r + 1)) {
-          b.mode = 3;
-          b.t = 1.2;
-          s.shake = 0.18;
-          burst(kit, s, b.x, b.y, 16, "@", "#b9b3a0", 240);
-          kit.beep(80, 120);
-        } else if (b.sink && dir > 0 && b.x >= b.sink) {
-          b.x = b.sink;
-          b.mode = 2;
-          b.vy = 0;
-        }
-      } else if (b.mode === 2) {
-        b.vy += 1050 * dt;
-        b.y += b.vy * dt;
-        if (b.y >= b.rest) {
-          b.y = b.rest;
-          b.mode = 5;
-          const bc = b.x / T - 1, br = b.y / T - 1;
-          s.plugs[bc + "," + br] = true;
-          s.plugs[(bc + 1) + "," + br] = true;
-          s.plugs[bc + "," + (br + 1)] = true;
-          s.plugs[(bc + 1) + "," + (br + 1)] = true;
-          if (Math.abs(p.x - b.x) < 35 && Math.abs(p.y - b.y) < 39) { p.y = br * T - 15; p.vy = 0; }
-          s.score += 20;
-          s.shake = 0.3;
-          burst(kit, s, b.x, b.y - 24, 14, ".", "#e8e4d8", 220);
-          say(s, "my road now.");
-          kit.beep(70, 220);
-        }
-      } else if (b.mode === 3) {
-        b.t -= dt;
-        if (b.t <= 0 && (Math.abs(p.x - b.hx) > 40 || Math.abs(p.y - b.hy) > 42)) {
-          b.mode = 0;
-          b.x = b.hx;
-          b.y = b.hy;
-          burst(kit, s, b.x, b.y, 8, ".", "#e8e4d8", 120);
-        }
-      }
-    }
+for (const b of s.balls) {
+if (b.mode === 0) {
+if (!s.hinted && Math.abs(b.x - p.x) < 80) { s.hinted = true; say(s, "a loose stone. ram it."); }
+} else if (b.mode === 1) {
+const dir = b.vx > 0 ? 1 : -1;
+const before = Math.floor(b.spin / 30);
+b.x += b.vx * dt;
+b.spin += Math.abs(b.vx) * dt;
+if (Math.floor(b.spin / 30) !== before) {
+burst(kit, s, b.x, b.y + 22, 2, ".", "#a9a594", 90);
+kit.beep(70, 30);
+}
+const c = Math.floor((b.x + dir * 24) / T), r = b.y / T - 1;
+for (const f of s.foes) {
+if (f.out || Math.abs(f.x - b.x) > 30 || Math.abs(f.y - b.y - 11) > 28) continue;
+f.out = true;
+f.vx = dir * 220;
+f.vy = -340;
+s.score += 25;
+burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+say(s, "flat.");
+}
+if (tileAt(s, c, r) === "H" || tileAt(s, c, r + 1) === "H") {
+for (let k = c; tileAt(s, k, r + 1) === "H"; k += dir) {
+for (let q = 0; q < ROWS; q++) {
+if (tileAt(s, k, q) !== "H") continue;
+s.gone[k + "," + q] = 1000000;
+burst(kit, s, k * T + 12, q * T + 12, 3, "#", "#cbbfe0", 260);
+}
+}
+b.mode = 4;
+s.score += 40;
+s.shake = 0.4;
+say(s, "the wall had opinions.");
+s.stop = 0.12;
+kit.beep(60, 300);
+} else if (solid(s, c, r) || solid(s, c, r + 1)) {
+b.mode = 3;
+b.t = 1.2;
+s.shake = 0.18;
+burst(kit, s, b.x, b.y, 16, "@", "#b9b3a0", 240);
+kit.beep(80, 120);
+} else if (b.sink && dir > 0 && b.x >= b.sink) {
+b.x = b.sink;
+b.mode = 2;
+b.vy = 0;
+}
+} else if (b.mode === 2) {
+b.vy += 1050 * dt;
+b.y += b.vy * dt;
+if (b.y >= b.rest) {
+b.y = b.rest;
+b.mode = 5;
+const bc = b.x / T - 1, br = b.y / T - 1;
+s.plugs[bc + "," + br] = true;
+s.plugs[(bc + 1) + "," + br] = true;
+s.plugs[bc + "," + (br + 1)] = true;
+s.plugs[(bc + 1) + "," + (br + 1)] = true;
+if (Math.abs(p.x - b.x) < 35 && Math.abs(p.y - b.y) < 39) { p.y = br * T - 15; p.vy = 0; }
+s.score += 20;
+s.shake = 0.3;
+burst(kit, s, b.x, b.y - 24, 14, ".", "#e8e4d8", 220);
+say(s, "my road now.");
+kit.beep(70, 220);
+}
+} else if (b.mode === 3) {
+b.t -= dt;
+if (b.t <= 0 && (Math.abs(p.x - b.hx) > 40 || Math.abs(p.y - b.hy) > 42)) {
+b.mode = 0;
+b.x = b.hx;
+b.y = b.hy;
+burst(kit, s, b.x, b.y, 8, ".", "#e8e4d8", 120);
+}
+}
+}
 
     for (const k of s.kegs) {
       if (k.mode === 0) {
@@ -1439,6 +1460,8 @@ const game = {
       }
       if (f.stun > 0) {
         f.stun -= dt;
+      } else if (f.bot) {
+        shoot(kit, s, f, p, dt);
       } else if (guard) {
         if ((p.x - f.x) * f.dir < 0) {
           f.turn += dt;
@@ -1532,57 +1555,57 @@ const game = {
       }
     }
 
-    for (const w of s.birds) {
-      if (w.out) continue;
-      if (w.mode === 0) {
-        w.clock += dt;
-        w.wait = Math.max(0, w.wait - dt);
-        w.x = w.hx + Math.sin(w.clock * 1.7) * 24;
-        w.y = w.hy + Math.sin(w.clock * 3.1) * 6;
-        const reach = s.level === 0 ? 90 : 120;
-        if (w.wait <= 0 && (s.level > 0 || s.ground) && Math.abs(w.hx - p.x) < reach && Math.abs(p.y - w.hy) < 170) {
-          w.mode = 1;
-          w.t = s.level === 0 ? 0.8 : 0.45;
-          if (s.level === 0) say(s, "it looks at me. move.");
-          w.bx = w.x;
-          w.by = w.y;
-          w.tx = p.x;
-          w.ty = p.y;
-          kit.beep(740, 90);
-        }
-      } else if (w.mode === 1) {
-        w.t -= dt;
-        if (w.t <= 0) { w.mode = 2; w.t = 0; kit.beep(520, 80); }
-      } else {
-        w.t += dt;
-        const u = Math.min(1, w.t / (s.level === 0 ? 1.7 : 1.3));
-        const dip = Math.sin(u * Math.PI);
-        w.x = w.bx + (w.tx - w.bx) * dip;
-        w.y = w.by + (w.ty - w.by) * dip;
-        if (u >= 1) { w.mode = 0; w.wait = 1.5; }
-      }
-      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
-      const horned = s.charge > 0 && dx < 32 && Math.abs(dy) < 30;
-      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
-      if (horned || stomped) {
-        w.out = true;
-        w.vx = p.dir * (horned ? 240 : 80);
-        w.vy = horned ? -300 : 60;
-        if (stomped && !horned) {
-          p.vy = -330;
-          s.jumping = false;
-          s.airUsed = false;
-        }
-        s.score += 30;
-        s.shake = 0.22;
-        burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 240);
-        say(s, horned ? "the air is mine too." : "sit down.");
-        s.stop = 0.07;
-        kit.beep(240, 110);
-      } else if (dx < 19 && Math.abs(dy) < 21) {
-        hurt(kit, s);
-      }
-    }
+for (const w of s.birds) {
+if (w.out) continue;
+if (w.mode === 0) {
+w.clock += dt;
+w.wait = Math.max(0, w.wait - dt);
+w.x = w.hx + Math.sin(w.clock * 1.7) * 24;
+w.y = w.hy + Math.sin(w.clock * 3.1) * 6;
+const reach = s.level === 0 ? 90 : 120;
+if (w.wait <= 0 && (s.level > 0 || s.ground) && Math.abs(w.hx - p.x) < reach && Math.abs(p.y - w.hy) < 170) {
+w.mode = 1;
+w.t = s.level === 0 ? 0.8 : 0.45;
+if (s.level === 0) say(s, "it looks at me. move.");
+w.bx = w.x;
+w.by = w.y;
+w.tx = p.x;
+w.ty = p.y;
+kit.beep(740, 90);
+}
+} else if (w.mode === 1) {
+w.t -= dt;
+if (w.t <= 0) { w.mode = 2; w.t = 0; kit.beep(520, 80); }
+} else {
+w.t += dt;
+const u = Math.min(1, w.t / (s.level === 0 ? 1.7 : 1.3));
+const dip = Math.sin(u * Math.PI);
+w.x = w.bx + (w.tx - w.bx) * dip;
+w.y = w.by + (w.ty - w.by) * dip;
+if (u >= 1) { w.mode = 0; w.wait = 1.5; }
+}
+const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+const horned = s.charge > 0 && dx < 32 && Math.abs(dy) < 30;
+const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+if (horned || stomped) {
+w.out = true;
+w.vx = p.dir * (horned ? 240 : 80);
+w.vy = horned ? -300 : 60;
+if (stomped && !horned) {
+p.vy = -330;
+s.jumping = false;
+s.airUsed = false;
+}
+s.score += 30;
+s.shake = 0.22;
+burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 240);
+say(s, horned ? "the air is mine too." : "sit down.");
+s.stop = 0.07;
+kit.beep(240, 110);
+} else if (dx < 19 && Math.abs(dy) < 21) {
+hurt(kit, s);
+}
+}
 
     for (const w of s.wicks) {
       if (w.out) continue;
@@ -1626,44 +1649,44 @@ const game = {
       kit.beep(540, 70);
     }
 
-    for (const f of s.fish) {
-      if (f.out) continue;
-      const c = fishClock(f, s.t), before = fishClock(f, s.t - dt);
-      const high = s.level === 0 ? 40 : 52;
-      f.y = c < 2.1 ? f.lip + 90 : f.lip + 90 - (90 + high) * Math.sin((c - 2.1) / 1.1 * Math.PI);
-      const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
-      if (dx < 240 && c >= 1.6 && before < 1.6) kit.beep(170, 60);
-      if (dx < 300 && c >= 2.1 && before < 2.1) {
-        burst(kit, s, f.x, f.lip + 14, 9, "~", "#8ca3ba", 180);
-        kit.beep(450, 50);
-      }
-      if (!s.fishHint && dx < 130 && c >= 1.6 && c < 2.1) {
-        s.fishHint = true;
-        say(s, "bubbles. on a mountain.");
-      }
-      if (c < 2.1) continue;
-      const horned = s.charge > 0 && dx < 30 && Math.abs(dy) < 28;
-      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
-      if (horned || stomped) {
-        f.out = true;
-        f.vx = p.dir * (horned ? 260 : 70);
-        f.vy = horned ? -360 : 80;
-        if (!horned) {
-          p.vy = -360;
-          s.jumping = false;
-          s.airUsed = false;
-        }
-        s.score += 35;
-        s.shake = 0.22;
-        s.stop = 0.08;
-        burst(kit, s, f.x, f.y, 16, "~", "#8ca3ba", 280);
-        say(s, horned ? "caught one." : "a stepping fish.");
-        kit.beep(330, 60);
-        kit.beep(990, 80);
-      } else if (dx < 17 && Math.abs(dy) < 22) {
-        hurt(kit, s);
-      }
-    }
+for (const f of s.fish) {
+if (f.out) continue;
+const c = fishClock(f, s.t), before = fishClock(f, s.t - dt);
+const high = s.level === 0 ? 40 : 52;
+f.y = c < 2.1 ? f.lip + 90 : f.lip + 90 - (90 + high) * Math.sin((c - 2.1) / 1.1 * Math.PI);
+const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
+if (dx < 240 && c >= 1.6 && before < 1.6) kit.beep(170, 60);
+if (dx < 300 && c >= 2.1 && before < 2.1) {
+burst(kit, s, f.x, f.lip + 14, 9, "~", "#8ca3ba", 180);
+kit.beep(450, 50);
+}
+if (!s.fishHint && dx < 130 && c >= 1.6 && c < 2.1) {
+s.fishHint = true;
+say(s, "bubbles. on a mountain.");
+}
+if (c < 2.1) continue;
+const horned = s.charge > 0 && dx < 30 && Math.abs(dy) < 28;
+const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+if (horned || stomped) {
+f.out = true;
+f.vx = p.dir * (horned ? 260 : 70);
+f.vy = horned ? -360 : 80;
+if (!horned) {
+p.vy = -360;
+s.jumping = false;
+s.airUsed = false;
+}
+s.score += 35;
+s.shake = 0.22;
+s.stop = 0.08;
+burst(kit, s, f.x, f.y, 16, "~", "#8ca3ba", 280);
+say(s, horned ? "caught one." : "a stepping fish.");
+kit.beep(330, 60);
+kit.beep(990, 80);
+} else if (dx < 17 && Math.abs(dy) < 22) {
+hurt(kit, s);
+}
+}
 
 if (s.level === 12 && s.alive) {
 const e = s.echo;
@@ -1738,6 +1761,37 @@ hurt(kit, s);
         kit.beep(520, 90);
       }
     }
+
+for (const b of s.slugs) {
+b.t -= dt;
+b.x += b.vx * dt;
+if (solid(s, Math.floor(b.x / T), Math.floor(b.y / T))) b.t = 0;
+const dx = Math.abs(b.x - p.x), dy = Math.abs(b.y - p.y);
+if (!b.back && s.charge > 0 && dx < 32 && dy < 28) {
+b.back = true;
+b.vx = p.dir * 430;
+b.t = 1.2;
+s.score += 15;
+s.stop = 0.09;
+say(s, "return to sender.");
+kit.beep(1600, 50);
+} else if (!b.back && b.t > 0 && dx < 13 && dy < 15) {
+b.t = 0;
+hurt(kit, s);
+}
+if (b.back) for (const f of s.foes) {
+if (b.t <= 0 || f.out || Math.abs(f.x - b.x) > 16 || Math.abs(f.y - b.y) > 20) continue;
+b.t = 0;
+f.out = true;
+f.vx = b.vx > 0 ? 260 : -260;
+f.vy = -300;
+s.score += 25;
+s.shake = 0.22;
+burst(kit, s, f.x, f.y, 12, "*", "#e8e4d8", 260);
+kit.beep(130, 110);
+}
+}
+s.slugs = s.slugs.filter(b => b.t > 0);
 
     const out = a => a.filter(f => f.out).length;
     const downed = out(s.foes) + out(s.birds) + out(s.wicks) + out(s.fish);
@@ -1862,31 +1916,31 @@ q.loot = [];
         const ch = tileAt(s, c, r);
         const x = c * T + 12, y = r * T + 12;
         if (ch === "#") {
-          if (!solid(s, c, r - 1) && tileAt(s, c, r - 1) !== "^") {
-            ctx.fillStyle = ROCKTOP[s.level];
-            ctx.fillText("===", x, y - 7);
-            ctx.fillStyle = ROCKIN[s.level];
-            ctx.fillText("%#%", x, y + 5);
-            if ((c * 13 + r) % 5 === 0) {
-              ctx.fillStyle = TUFTCOL[s.level];
-              ctx.fillText(TUFT[s.level], x, y - 15);
-            }
-          } else {
-            ctx.fillStyle = ROCKIN[s.level];
-            ctx.fillText((c * 7 + r * 3) % 5 === 0 ? "# ." : " . ", x, y - 5);
-            ctx.fillText((c + r) % 3 === 0 ? ". #" : " : ", x, y + 7);
-          }
-        } else if (ch === "%") {
-          ctx.fillStyle = "#c99a6b";
-          ctx.fillText((r + c) % 2 ? "[%/" : "\\8]", x, y - 6);
-          ctx.fillText((r + c) % 2 ? "/8]" : "[%\\", x, y + 6);
-        } else if (ch === "~") {
-          const shaking = s.crumb[c + "," + r] !== undefined;
-          const j = shaking ? Math.sin(s.t * 70 + c) * 2 : 0;
-          ctx.fillStyle = shaking ? "#e8a070" : "#cfc9b4";
-          ctx.fillText("~~~", x + j, y - 7);
-          ctx.fillStyle = "#77735f";
-          ctx.fillText("' '", x + j, y + 2);
+if (!solid(s, c, r - 1) && tileAt(s, c, r - 1) !== "^") {
+ctx.fillStyle = ROCKTOP[s.level];
+ctx.fillText("===", x, y - 7);
+ctx.fillStyle = ROCKIN[s.level];
+ctx.fillText("%#%", x, y + 5);
+if ((c * 13 + r) % 5 === 0) {
+ctx.fillStyle = TUFTCOL[s.level];
+ctx.fillText(TUFT[s.level], x, y - 15);
+}
+} else {
+ctx.fillStyle = ROCKIN[s.level];
+ctx.fillText((c * 7 + r * 3) % 5 === 0 ? "# ." : " . ", x, y - 5);
+ctx.fillText((c + r) % 3 === 0 ? ". #" : " : ", x, y + 7);
+}
+} else if (ch === "%") {
+ctx.fillStyle = "#c99a6b";
+ctx.fillText((r + c) % 2 ? "[%/" : "\\8]", x, y - 6);
+ctx.fillText((r + c) % 2 ? "/8]" : "[%\\", x, y + 6);
+} else if (ch === "~") {
+const shaking = s.crumb[c + "," + r] !== undefined;
+const j = shaking ? Math.sin(s.t * 70 + c) * 2 : 0;
+ctx.fillStyle = shaking ? "#e8a070" : "#cfc9b4";
+ctx.fillText("~~~", x + j, y - 7);
+ctx.fillStyle = "#77735f";
+ctx.fillText("' '", x + j, y + 2);
         } else if (ch === ">" || ch === "<") {
           const roll = Math.floor(s.t * 9) % 3;
           ctx.fillStyle = "#f2e2c4";
@@ -2127,10 +2181,11 @@ q.loot = [];
       if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
       const step = Math.floor(s.t * 6) % 2;
       ctx.fillStyle = f.stun > 0 || f.out ? "#8a4a44" : "#d9584a";
-      ctx.fillText("n___n", f.x, f.y - 11);
-      ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
-      ctx.fillText("(###)", f.x, f.y + 5);
-      ctx.fillText(step ? "/  \\" : " || ", f.x, f.y + 11);
+      ctx.fillText(f.bot ? (f.t < 0.8 && !f.out ? "(!)" : " . ") : "n___n", f.x, f.y - 11);
+      ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.bot ? (f.dir > 0 ? "[_o]=-" : "-=[o_]") : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
+      ctx.fillText(f.bot ? "[01]" : "(###)", f.x, f.y + 5);
+      ctx.fillText(f.bot ? "/ | \\" : step ? "/  \\" : " || ", f.x, f.y + 11);
+      if (f.bot && f.t < 0.8 && !f.out && f.stun <= 0) for (let i = 2; i < 10; i++) ctx.fillText("-", f.x + f.dir * i * 18, f.y);
       if (f.armor > 0 && !f.out) {
         const x = f.x + f.dir * 15;
         ctx.font = "bold 12px monospace";
@@ -2186,6 +2241,10 @@ q.loot = [];
       ctx.fillText("^^", w.x + j, w.y + 10);
       if (!w.out && w.mode > 0) ctx.fillText(w.mode === 1 && Math.floor(s.t * 10) % 2 ? "> x <" : ">x<", w.tx, w.ty);
     }
+for (const b of s.slugs) {
+ctx.fillStyle = b.back ? "#f4e2b0" : "#d9584a";
+ctx.fillText(b.vx > 0 ? "=@>" : "<@=", b.x, b.y);
+}
 if (s.level === 6) {
 const lamps = [{ x: p.x, y: p.y, r: 108 }, { x: s.fx, y: s.fy - 20, r: 80 }];
 for (const q of s.pans) if (q.lit) lamps.push({ x: q.x, y: q.y, r: 60 + Math.min(1, q.t * 2) * 120 + Math.sin(s.t * 9 + q.x) * 4 });
