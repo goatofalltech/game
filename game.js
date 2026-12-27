@@ -357,6 +357,8 @@ const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 const FISH = [[[54, 17]], [[48, 17], [74, 18]], [[88, 14]], [[82, 17]], [], [], [[43, 16], [74, 16]], [[42, 18], [68, 16]], [], [], [], [], []];
 // a fish waits below, bubbles, then leaps. where it is in that round
 const fishClock = (f, t) => (t + f.off) % 3.2;
+// tin thieves: column, row of the floor under them. none where the tide runs
+const RATS = [[[37, 19]], [[81, 19]], [[65, 15]], [[54, 19]], [[71, 13]], [[65, 18]], [[57, 16]], [[85, 15]], [[23, 13]], [[76, 13]], [[31, 19]], [], [[64, 17]]];
 // chickens: column, row of the floor under them. none in the high wind
 const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], [], [], []];
 
@@ -487,6 +489,25 @@ const burst = (kit, s, x, y, n, ch, col, power) => {
   while (s.bits.length > 90) s.bits.shift();
 };
 const say = (s, words) => { s.words = words; s.wordT = 1.4; };
+// one tin goes down, whether i found it or took it back
+const gulp = (kit, s, t) => {
+  t.got = true;
+  s.eaten++;
+  s.score += 10;
+  burst(kit, s, t.x, t.y, 7, "+", "#c8963c", 160);
+  if (s.eaten % 5 === 0) say(s, ["tin. good.", "julebrus would help.", "i eat therefore i climb."][(s.eaten / 5 - 1) % 3]);
+  s.streak = s.streakT > 0 ? Math.min(8, s.streak + 1) : 0;
+  s.streakT = 0.7;
+  kit.beep(880 + s.streak * 90, 50);
+  if (s.eaten === s.tins.length) {
+    s.score += 50;
+    s.shake = Math.max(s.shake, 0.15);
+    burst(kit, s, s.p.x, s.p.y - 10, 22, "$", "#c8963c", 300);
+    say(s, "not one tin left.");
+    kit.beep(1320, 90);
+    kit.beep(1760, 160);
+  }
+};
 const wake = (kit, s, u) => {
   u.mode = 1;
   u.t = 0.8;
@@ -729,6 +750,8 @@ const game = {
       tide: 528, tideHold: 3, drains: [],
       slick: false, glide: false, hang: 0, grip: 1, carry: 0,
       fly: false, flaps: false, flutter: 0, henHint: false,
+      ratHint: false,
+      rats: RATS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: -1, out: false, vx: 0, vy: 0, loot: [], moving: false })),
       trail: [], echo: { awake: false, live: false, off: 0, x: 0, y: 0, dir: 1, ground: 1, paid: false },
       hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
@@ -790,6 +813,13 @@ const game = {
           burst(kit, s, s.fx - 70 + kit.rand() * 110, s.fy - 60 - kit.rand() * 70, 14, "+", n % 2 ? "#c8963c" : "#6ea8dc", 220);
           kit.beep(520 + n * 110, 90);
         }
+      }
+    }
+    for (const q of s.rats) {
+      if (q.out && q.y < 700) {
+        q.vy += 900 * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
       }
     }
     for (const f of s.fish) {
@@ -1617,24 +1647,68 @@ const game = {
       }
     }
 
-    for (const t of s.tins) {
-      if (t.got || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
-      t.got = true;
-      s.eaten++;
-      s.score += 10;
-      burst(kit, s, t.x, t.y, 7, "+", "#c8963c", 160);
-      if (s.eaten % 5 === 0) say(s, ["tin. good.", "julebrus would help.", "i eat therefore i climb."][(s.eaten / 5 - 1) % 3]);
-      s.streak = s.streakT > 0 ? Math.min(8, s.streak + 1) : 0;
-      s.streakT = 0.7;
-      kit.beep(880 + s.streak * 90, 50);
-      if (s.eaten === s.tins.length) {
-        s.score += 50;
-        s.shake = Math.max(s.shake, 0.15);
-        burst(kit, s, p.x, p.y - 10, 22, "$", "#c8963c", 300);
-        say(s, "not one tin left.");
-        kit.beep(1320, 90);
-        kit.beep(1760, 160);
+    // the thief: walks to a tin, shoulders it, runs when i come close
+    for (const q of s.rats) {
+      if (q.out) continue;
+      const dx = Math.abs(q.x - p.x), dy = q.y - p.y;
+      if (dx > 340) continue;
+      const flee = dx < 90 && Math.abs(dy) < 60;
+      let goal = null;
+      for (const t of s.tins) {
+        if (t.got || t.held || Math.abs(t.y - q.y) > 14 || Math.abs(t.x - q.x) > 130) continue;
+        if (!goal || Math.abs(t.x - q.x) < Math.abs(goal.x - q.x)) goal = t;
       }
+      q.moving = false;
+      if (flee || goal) {
+        q.dir = (flee ? q.x > p.x : goal.x > q.x) ? 1 : -1;
+        const ahead = Math.floor((q.x + q.dir * 12) / T), row = Math.floor(q.y / T);
+        if (!solid(s, ahead, row) && solid(s, ahead, row + 1) && tileAt(s, ahead, row) !== "^") {
+          q.x += q.dir * (flee ? 105 : 60) * dt;
+          q.moving = true;
+        }
+      }
+      for (let i = 0; i < s.tins.length; i++) {
+        const t = s.tins[i];
+        if (t.got || t.held || Math.abs(t.x - q.x) > 10 || Math.abs(t.y - q.y) > 14) continue;
+        t.held = true;
+        q.loot.push(i);
+        kit.beep(1100, 30);
+        kit.beep(700, 50);
+        if (!s.ratHint) {
+          s.ratHint = true;
+          say(s, "a thief. that tin was mine.");
+        }
+      }
+      const horned = (s.charge > 0 || s.dive) && dx < 30 && Math.abs(dy) < 30;
+      const shaken = s.slamT > 0 && Math.abs(q.x - s.slamX) < 56 && Math.abs(dy) < 24;
+      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 30;
+      if (horned || shaken || stomped) {
+        q.out = true;
+        q.vx = p.dir * 220;
+        q.vy = -320;
+        if (stomped && !horned) {
+          p.vy = -330;
+          s.jumping = false;
+          s.airUsed = false;
+        }
+        s.score += 25;
+        s.shake = Math.max(s.shake, 0.22);
+        s.stop = 0.08;
+        burst(kit, s, q.x, q.y, 10 + q.loot.length * 6, "$", "#c8963c", 300);
+        say(s, q.loot.length ? "all of it. back." : "thief.");
+        kit.beep(1500, 50);
+        kit.beep(200, 110);
+        for (const i of q.loot) {
+          s.tins[i].held = false;
+          gulp(kit, s, s.tins[i]);
+        }
+        q.loot = [];
+      }
+    }
+
+    for (const t of s.tins) {
+      if (t.got || t.held || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
+      gulp(kit, s, t);
     }
 
     if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
@@ -1769,7 +1843,7 @@ const game = {
 
     ctx.fillStyle = "#c8963c";
     for (const t of s.tins) {
-      if (t.got || Math.abs(t.x - cam.x - 240) > 260) continue;
+      if (t.got || t.held || Math.abs(t.x - cam.x - 240) > 260) continue;
       const bob = Math.sin(s.t * 4 + t.x) * 2;
       ctx.fillText("_=_", t.x, t.y - 6 + bob);
       ctx.fillText("|$|", t.x, t.y + 4 + bob);
@@ -1788,6 +1862,17 @@ const game = {
     }
 
 
+
+    for (const q of s.rats) {
+      if (q.y > 690 || Math.abs(q.x - cam.x - 240) > 270) continue;
+      const run = q.moving && Math.floor(s.t * 12) % 2;
+      ctx.fillStyle = "#b9a8c4";
+      ctx.fillText(q.dir > 0 ? "  ^ " : " ^  ", q.x, q.y - 7);
+      ctx.fillText(q.out ? "~(xx)>" : q.dir > 0 ? "~(&&)o>" : "<o(&&)~", q.x, q.y);
+      ctx.fillText(run ? "/ /" : "\" \"", q.x, q.y + 8);
+      ctx.fillStyle = "#c8963c";
+      for (let i = 0; i < q.loot.length; i++) ctx.fillText("|$|", q.x - q.dir * 4, q.y - 15 - i * 9);
+    }
 
     ctx.fillStyle = "#9ccc65";
     for (const g of s.grass) {
@@ -1989,7 +2074,10 @@ const game = {
 
       ctx.fillStyle = "#c8963c";
       for (const t of s.tins) {
-        if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
+        if (!t.got && !t.held && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
+      }
+      for (const q of s.rats) {
+        if (!q.out && Math.abs(q.x - cam.x - 240) < 270 && dark(q.x, q.y) > 0.5) ctx.fillText(q.loot.length ? "o $" : "o", q.x + q.dir * 6, q.y);
       }
       for (const q of s.pans) {
         if (Math.abs(q.x - cam.x - 240) > 270) continue;
