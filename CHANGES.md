@@ -1,5 +1,9 @@
 # What changed
 
+## Version 21, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: i hung bells on a new ledge. horn one and the rock changes sides.
+
 ## Version 20, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a thrown bear now takes the next one with it. at the flag, i count what i ate.
