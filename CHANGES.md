@@ -1,5 +1,9 @@
 # What changed
 
+## Version 28, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a ledge is one step of my mountain. now you see them all, and watch me climb.
+
 ## Version 27, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: press horns twice in the air. i come down head first. shields do not cover the top.
