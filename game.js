@@ -64,6 +64,8 @@ const rotMap = () => {
   fill(g, 14, 21, 18, 18, "~");
   ground(g, 22, 27, 18);
   put(g, "~", [[29,17],[30,17],[33,16],[34,16],[37,15],[38,15]]);
+  // the last rotten run: three wide, one apart
+  put(g, "~", [[68,16],[72,16],[76,15]]);
   ground(g, 40, 46, 15);
   fill(g, 47, 57, 15, 15, "~");
   ground(g, 47, 57, 21);
@@ -83,11 +85,11 @@ const rotMap = () => {
 
 const stoneMap = () => {
   const g = blank(96);
-  ground(g, 0, 32, 19);
+  ground(g, 0, 33, 19);
   fill(g, 24, 25, 8, 18, "H");
-  ground(g, 33, 40, 22);
-  fill(g, 33, 40, 21, 21, "^");
-  ground(g, 41, 60, 19);
+  ground(g, 34, 39, 22);
+  fill(g, 34, 39, 21, 21, "^");
+  ground(g, 40, 60, 19);
   ground(g, 61, 80, 17);
   fill(g, 74, 75, 6, 16, "H");
   ground(g, 84, 95, 17);
@@ -105,9 +107,8 @@ const pumpMap = () => {
   const g = blank(80);
   ground(g, 0, 15, 19);
   ground(g, 16, 27, 13);
+  // no teeth under the green candle. whoever falls can ride again
   ground(g, 28, 35, 21);
-  fill(g, 28, 30, 20, 20, "^");
-  fill(g, 33, 35, 20, 20, "^");
   ground(g, 36, 47, 13);
   ground(g, 48, 63, 19);
   ground(g, 58, 59, 18);
@@ -475,7 +476,7 @@ const game = {
       words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false,
+      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false,
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
@@ -732,8 +733,13 @@ const game = {
       }
       for (const c of [c0, c1]) {
         const k = c + "," + under;
-        if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.45;
+        if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.6;
       }
+    }
+    if (s.level === 4 && !s.pitHint && s.ground && p.y > 480) {
+      s.pitHint = true;
+      say(s, "down is not dead. ride again.");
+      kit.beep(300, 90);
     }
     for (const k in s.crumb) {
       s.crumb[k] -= dt;
@@ -915,7 +921,7 @@ const game = {
 
     for (const k of s.candles) {
       if (k.mode === 0) {
-        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = k.x < 720 ? 0.5 : 0.25; kit.beep(600, 30); }
+        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = 0.5; kit.beep(600, 30); }
       } else if (k.mode === 1) {
         k.t -= dt;
         if (k.t <= 0) { k.mode = 2; k.vy = 150; }
