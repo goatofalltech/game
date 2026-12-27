@@ -1,5 +1,9 @@
 # What changed
 
+## Version 31, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge. no bridge exists until i horn the stake. then it burns behind me.
+
 ## Version 30, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a thief moved in. it takes my tins. i horn it and take back all of them.
