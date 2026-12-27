@@ -1,5 +1,9 @@
 # What changed
 
+## Version 18, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: i now announce my arrival, leave hoofprints, and keep the flag in sight.
+
 ## Version 17, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: empty cans on every ledge now. horn one. it flies, rings, and takes bears.
