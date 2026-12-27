@@ -1,5 +1,9 @@
 # What changed
 
+## Version 20, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a thrown bear now takes the next one with it. at the flag, i count what i ate.
+
 ## Version 19, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of old timber. my horns stick in it. ram, hang, jump, ram again.
