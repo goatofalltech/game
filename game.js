@@ -192,6 +192,39 @@ const woodMap = () => {
   return done(g);
 };
 
+// the flipping bells: green rock or violet rock, never both
+const bellMap = () => {
+  const g = blank(108);
+  const teeth = (x0, x1) => {
+    ground(g, x0, x1, 23);
+    fill(g, x0, x1, 22, 22, "^");
+  };
+  ground(g, 0, 17, 19);
+  teeth(18, 27);
+  fill(g, 18, 27, 19, 19, "Z");
+  ground(g, 28, 39, 19);
+  teeth(40, 49);
+  fill(g, 40, 49, 19, 19, "A");
+  ground(g, 50, 59, 19);
+  teeth(60, 70);
+  fill(g, 60, 60, 9, 18, "A");
+  fill(g, 61, 63, 17, 17, "Z");
+  fill(g, 66, 68, 15, 15, "Z");
+  ground(g, 71, 80, 13);
+  teeth(81, 86);
+  fill(g, 81, 86, 13, 13, "Z");
+  ground(g, 87, 89, 13);
+  teeth(90, 96);
+  fill(g, 90, 96, 13, 13, "A");
+  ground(g, 97, 107, 13);
+  put(g, "G", [[12,18],[33,18],[54,18],[88,12]]);
+  put(g, "c", [[5,18],[6,18],[22,18],[23,18],[30,18],[44,17],[45,17],[52,16],[62,15],[67,13],[73,12],[84,11],[93,11],[99,12]]);
+  put(g, "b", [[37, 18], [77, 12], [101, 12]]);
+  put(g, "v", [[46, 11], [93, 5]]);
+  put(g, "F", [[105, 12]]);
+  return done(g);
+};
+
 // green candles: column, row of the floor it stands on, row it rises to
 const PUMPS = { 4: [[14, 19, 13], [31, 21, 13], [62, 19, 13]] };
 
@@ -208,9 +241,9 @@ const windMap = () => {
   return done(g);
 };
 // powder kegs: column, row
-const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]], [], [], []];
+const KEGS = [[[28, 18], [42, 18]], [[54, 16], [81, 18]], [[42, 14]], [[44, 18], [67, 16]], [[66, 12]], [[31, 18], [77, 17]], [], [], [], []];
 // hanging wicks: column, row of the floor under them
-const WICKS = [[], [], [[24, 18]], [[43, 19]], [[44, 13]], [[35, 19]], [[58, 16]], [], []];
+const WICKS = [[], [], [[24, 18]], [[43, 19]], [[44, 13]], [[35, 19]], [[58, 16]], [], [], []];
 // how high a wick hangs: it waits, it shivers, it drops, it stays, it climbs
 const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6 ? 18 : 18 + 66 * (c - 2.6) / 0.6;
 // the high wind: still for two seconds, then it blows for two. it only takes what is in the air
@@ -324,21 +357,21 @@ const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6
 */
 const gustOn = (level, t) => level === 5 && t % 4 >= 2;
 // chickens: column, row of the floor under them. none in the high wind
-const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], []];
+const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], []];
 
-const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap(), woodMap()];
+const MAPS = [footMap(), rainMap(), rotMap(), stoneMap(), pumpMap(), windMap(), nightMap(), iceMap(), woodMap(), bellMap()];
 // empty cans: column, row of the floor under them
-const CANS = [[[41, 19]], [[35, 17]], [[41, 15]], [[14, 19]], [[51, 19]], [[31, 19]], [[50, 16]], [[30, 18]], [[10, 19]]];
+const CANS = [[[41, 19]], [[35, 17]], [[41, 15]], [[14, 19]], [[51, 19]], [[31, 19]], [[50, 16]], [[30, 18]], [[10, 19]], [[8, 19]]];
 // goat grass: column, row
-const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]], [[31, 18]], [[49, 15]], [[48, 17]], [[33, 11]]];
-const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22", "#222b38", "#2a2320", "#1c2c36", "#2e261c"];
-const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4", "#e4eef6", "#f0d8b0", "#f2fbff", "#ead9b8"];
-const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448", "#566477", "#665248", "#4a5e70", "#625644"];
+const GRASS = [[[27, 18]], [[18, 16]], [[24, 17]], [[45, 18]], [[49, 18]], [[31, 18]], [[49, 15]], [[48, 17]], [[33, 11]], [[31, 18]]];
+const SKY = ["#2b2a27", "#33211f", "#1f2a2e", "#2a2433", "#1e2b22", "#222b38", "#2a2320", "#1c2c36", "#2e261c", "#2b2036"];
+const ROCKTOP = ["#e8e4d8", "#d8b9a0", "#b9d3c8", "#cbbfe0", "#dde0b4", "#e4eef6", "#f0d8b0", "#f2fbff", "#ead9b8", "#eadcf4"];
+const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448", "#566477", "#665248", "#4a5e70", "#625644", "#62566e"];
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y "];
-const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060"];
+const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ", " d "];
+const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8"];
 
 const weather = (ctx, s, cam) => {
   const L = s.level;
@@ -414,12 +447,15 @@ const tileAt = (s, c, r) => {
   if (r < 0 || r >= ROWS) return ".";
   if (s.plugs[c + "," + r]) return "P";
   const ch = m[r][c];
-  if ((ch === "%" || ch === "~" || ch === "H") && s.gone[c + "," + r] !== undefined) return ".";
+  if ((ch === "%" || ch === "~" || ch === "H" || ch === "A" || ch === "Z") && s.gone[c + "," + r] !== undefined) return ".";
+  // two kinds of rock. small letters are the ones that are away
+  if (ch === "A") return s.flip ? "a" : "A";
+  if (ch === "Z") return s.flip ? "Z" : "z";
   return ch;
 };
 const solid = (s, c, r) => {
   const ch = tileAt(s, c, r);
-  if (ch === "#" || ch === "%" || ch === "~" || ch === "H" || ch === "P" || ch === "I" || ch === "W") return true;
+  if (ch === "#" || ch === "%" || ch === "~" || ch === "H" || ch === "P" || ch === "I" || ch === "W" || ch === "A" || ch === "Z") return true;
   for (const b of s.balls) {
     if (b.mode !== 0) continue;
     const bc = b.x / T - 1, br = b.y / T - 1;
@@ -539,6 +575,25 @@ const light = (kit, s, q) => {
   kit.beep(120, 110);
   kit.beep(720, 160);
 };
+// one bell, and the rock changes sides. nothing closes on the goat itself
+const ring = (kit, s, q) => {
+  const p = s.p;
+  q.cool = 0.5;
+  s.flip = !s.flip;
+  if (!q.rung) { q.rung = true; s.score += 15; }
+  for (let r = Math.floor((p.y - 15) / T); r <= Math.floor((p.y + 14.9) / T); r++) {
+    for (let c = Math.floor((p.x - 11) / T); c <= Math.floor((p.x + 10.9) / T); c++) {
+      const ch = tileAt(s, c, r);
+      if (ch === "A" || ch === "Z") s.gone[c + "," + r] = 0.01;
+    }
+  }
+  s.shake = Math.max(s.shake, 0.2);
+  s.stop = 0.07;
+  burst(kit, s, q.x, q.y, 16, "*", s.flip ? "#b08ad0" : "#7fb069", 260);
+  say(s, s.flip ? "violet, rise." : "green, rise.");
+  kit.beep(s.flip ? 784 : 523, 260);
+  kit.beep(s.flip ? 1175 : 784, 160);
+};
 // the can flies into something
 const clank = (kit, s, c, x, y, points, words) => {
   s.score += points + c.chain * 10;
@@ -592,13 +647,14 @@ const ARRIVE = [
   "the wind has rules. i read them.",
   "the coal is cold. for now.",
   "stopping is for other goats.",
-  "where legs end, the head begins."
+  "where legs end, the head begins.",
+  "the rock changes sides. i do not."
 ];
 
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -612,6 +668,7 @@ const game = {
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
+      flip: false, bells: [],
       slick: false, glide: false, hang: 0, grip: 1,
       fly: false, flaps: false, flutter: 0, henHint: false,
       hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
@@ -628,6 +685,7 @@ const game = {
         const x = c * T + 12;
         if (ch === "c") s.tins.push({ x: x, y: r * T + 12, got: false });
         if (ch === "l") s.pans.push({ x: x, y: r * T + 12, lit: false, t: 0 });
+        if (ch === "G") s.bells.push({ x: x, y: r * T + 12, cool: 0, rung: false });
         if (ch === "b") s.foes.push({ x: x, y: r * T + 13, dir: -1, stun: 0, out: false, vx: 0, vy: 0 });
         if (ch === "v") s.candles.push({ x: x, y: r * T, y0: r * T, mode: 0, t: 0, vy: 0 });
         if (ch === "w") s.birds.push({ x: x, y: r * T + 12, hx: x, hy: r * T + 12, bx: x, by: r * T + 12, tx: 0, ty: 0, mode: 0, t: 0, clock: 0, wait: 0, out: false, vx: 0, vy: 0 });
@@ -763,6 +821,7 @@ const game = {
       kit.beep(900, 60);
     }
 
+    for (const q of s.bells) q.cool = Math.max(0, q.cool - dt);
     for (const q of s.pans) {
       if (q.lit) { q.t += dt; continue; }
       if (!s.hinted && Math.abs(q.x - p.x) < 100) { s.hinted = true; say(s, "cold coal. ram it."); }
@@ -828,6 +887,10 @@ const game = {
         say(s, "loose.");
         kit.beep(90, 140);
       }
+      for (const q of s.bells) {
+        if (q.cool > 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
+        ring(kit, s, q);
+      }
       for (const q of s.cans) {
         if (q.cool > 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 28) continue;
         q.vx = p.dir * 340;
@@ -882,6 +945,10 @@ const game = {
     if (s.level === 8 && !s.hinted && p.x > 220) {
       s.hinted = true;
       say(s, "timber. jump, horns, jump.");
+    }
+    if (s.level === 9 && !s.hinted && p.x > 190) {
+      s.hinted = true;
+      say(s, "a bell. horn it.");
     }
     if (s.level === 7 && !s.hinted && p.x > 250) {
       s.hinted = true;
@@ -1193,6 +1260,10 @@ const game = {
           k.t = 1.2;
           clank(kit, s, c, k.x, k.y + 30, 15, "red, meet rubbish.");
         }
+        for (const q of s.bells) {
+          if (q.cool > 0 || Math.abs(q.x - c.x) > 16 || Math.abs(q.y - c.y) > 24) continue;
+          ring(kit, s, q);
+        }
         for (const q of s.pans) {
           if (q.lit || Math.abs(q.x - c.x) > 16 || Math.abs(q.y - c.y) > 24) continue;
           light(kit, s, q);
@@ -1217,7 +1288,8 @@ const game = {
       } else {
         const ahead = Math.floor((f.x + f.dir * 13) / T);
         const row = Math.floor(f.y / T);
-        if (solid(s, ahead, row) || !solid(s, ahead, row + 1)) f.dir = -f.dir;
+        const under = tileAt(s, ahead, row + 1);
+        if (solid(s, ahead, row) || !solid(s, ahead, row + 1) || under === "A" || under === "Z") f.dir = -f.dir;
         else f.x += f.dir * Math.min(92, 38 + s.level * 9) * dt;
       }
       const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
@@ -1492,11 +1564,32 @@ const game = {
           ctx.fillStyle = "#a89cc4";
           ctx.fillText("[=]", x, y - 6);
           ctx.fillText((r + c) % 2 ? "[#]" : "[+]", x, y + 6);
+        } else if (ch === "A" || ch === "Z") {
+          ctx.fillStyle = ch === "A" ? "#a8d890" : "#d0aef0";
+          ctx.fillText("===", x, y - 7);
+          ctx.fillStyle = ch === "A" ? "#7fb069" : "#9a70c0";
+          ctx.fillText(ch === "A" ? "[#]" : "{#}", x, y + 5);
+        } else if (ch === "a" || ch === "z") {
+          ctx.fillStyle = ch === "a" ? "#4a6640" : "#5c4872";
+          ctx.fillText(". .", x, y - 7);
+          ctx.fillText(". .", x, y + 7);
         } else if (ch === "^") {
           ctx.fillStyle = "#d9584a";
           ctx.fillText("^^^", x, y + 6);
         }
       }
+    }
+
+    ctx.fillStyle = "#c8963c";
+    for (const q of s.bells) {
+      if (Math.abs(q.x - cam.x - 240) > 270) continue;
+      const j = q.cool > 0 ? Math.sin(s.t * 40) * q.cool * 10 : 0;
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillText("_|_", q.x, q.y - 10);
+      ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
+      ctx.fillText("/ \\", q.x + j * 0.5, q.y - 1);
+      ctx.fillText("(___)", q.x + j, q.y + 6);
+      ctx.fillText("o", q.x - j, q.y + 11);
     }
 
     ctx.fillStyle = "#c8963c";
@@ -1800,6 +1893,11 @@ const game = {
       ctx.fillStyle = "#f4f0e4";
       ctx.fillText("chicken: jump again, hold", 240, 32);
     }
+    if (s.level === 9) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
+      ctx.fillText(s.flip ? "{ violet stands }" : "[ green stands ]", 240, 32);
+    }
     if (s.level === 5) {
       const blowing = gustOn(s.level, s.t);
       const soon = !blowing && s.t % 4 >= 1.3;
@@ -1890,6 +1988,7 @@ const game = {
     if (level === 6) return "The dark keeps what you do not light. Ram the coal.";
     if (level === 7) return "The ice keeps your speed. Turn early. It does not forgive late.";
     if (level === 8) return "Old wood holds horns, but not for long. Jump, ram, jump.";
+    if (level === 9) return "The bell moves the rock. Look what you stand on before you ring.";
     return "The stone does the heavy work. You only have to hit it. And not fall.";
   }
 };
