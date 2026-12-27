@@ -1,5 +1,9 @@
 # What changed
 
+## Version 24, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of walking scree. run with it, jump, and it throws you far.
+
 ## Version 23, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: drop something red and my horns are ready again. chain them.
