@@ -600,7 +600,9 @@ const boom = (kit, s, k) => {
 const die = (kit, s) => {
   if (!s.alive || s.won) return;
   s.alive = false;
+  s.deadAt = s.t;
   s.shake = 0.35;
+  say(s, ["i meant to lie down.", "noted. with contempt.", "that did not happen."][s.level % 3]);
   if (s.fly) {
     s.fly = false;
     burst(kit, s, s.p.x, s.p.y - 20, 14, "'", "#e8e4d8", 200);
@@ -791,6 +793,7 @@ const game = {
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
       dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
       fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false,
+      deadAt: 0, idle: 0, scars: [], knocked: false,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       tide: 528, tideHold: 3, drains: [],
@@ -929,6 +932,17 @@ const game = {
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (move !== 0 && s.charge <= 0) p.dir = move;
+    const rested = s.idle;
+    const still = !move && !input.jump && !input.butt && !input.hold && s.ground && s.charge <= 0;
+    s.idle = still ? s.idle + dt : 0;
+    if (rested < 4 && s.idle >= 4) {
+      say(s, "i am not waiting. you are.");
+      kit.beep(330, 60);
+    }
+    if (rested < 8 && s.idle >= 8) {
+      say(s, "fine. i will sit.");
+      kit.beep(220, 120);
+    }
     s.buffer = input.jump ? 0.1 : Math.max(0, s.buffer - dt);
     s.coyote = s.ground ? 0.1 : Math.max(0, s.coyote - dt);
     s.cool = Math.max(0, s.cool - dt);
@@ -1137,6 +1151,23 @@ const game = {
         if (solid(s, c, r)) {
           p.x = side > 0 ? c * T - 11.01 : (c + 1) * T + 11.01;
           p.vx = 0;
+          if (s.charge > 0) {
+            // horns into rock that will not break: it keeps the mark
+            const hy = clamp(p.y - 4, r * T + 6, r * T + 18);
+            s.scars.push({ x: side > 0 ? c * T + 4 : c * T + 20, y: hy, c: c, r: r, side: side });
+            while (s.scars.length > 12) s.scars.shift();
+            p.vx = -side * 90;
+            s.shake = Math.max(s.shake, 0.18);
+            s.stop = 0.05;
+            burst(kit, s, p.x + side * 11, hy, 9, "'", "#f4e2b0", 240);
+            burst(kit, s, p.x + side * 11, hy, 4, "#", "#a9a594", 160);
+            if (!s.knocked) {
+              s.knocked = true;
+              say(s, "the rock will remember that.");
+            }
+            kit.beep(95, 90);
+            kit.beep(1250, 25);
+          }
           s.charge = 0;
           break;
         }
@@ -1889,6 +1920,14 @@ q.loot = [];
       }
     }
 
+    ctx.fillStyle = "#f4f0e4";
+    for (const q of s.scars) {
+      if (!solid(s, q.c, q.r) || Math.abs(q.x - cam.x - 240) > 270) continue;
+      ctx.fillText(q.side > 0 ? "<" : ">", q.x, q.y);
+      ctx.fillText(q.side > 0 ? "'" : "`", q.x + q.side * 6, q.y - 4);
+      ctx.fillText(",", q.x + q.side * 6, q.y + 3);
+    }
+
     ctx.fillStyle = "#c8963c";
     for (const q of s.bells) {
       if (Math.abs(q.x - cam.x - 240) > 270) continue;
@@ -2232,7 +2271,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     let pose = "up";
     if (!s.ground) pose = "jump";
     else if (Math.abs(p.vx) > 20) pose = "w" + (Math.floor(s.anim * 11) % 4);
-    if (s.charge > 0) {
+    if (s.charge > 0 && s.alive) {
       ctx.save();
       ctx.globalAlpha = 0.3;
       ctx.translate(p.x - p.dir * 22, p.y);
@@ -2243,11 +2282,30 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     ctx.save();
     if (s.safe > 0 && Math.floor(s.t * 14) % 2 === 0) ctx.globalAlpha = 0.35;
     const creak = s.hang > 0 && s.hang < 0.6 ? Math.sin(s.t * 80) * 2 : 0;
-    ctx.translate(p.x, p.y + s.squash * 16 + creak);
-    if (s.dive) ctx.rotate(p.dir * 1.1);
-    ctx.scale(p.dir < 0 ? -1 - s.squash : 1 + s.squash, 1 - s.squash);
-    kit.body(ctx, pose, 1.9);
+    const d = s.alive ? 0 : s.t - s.deadAt;
+    const toss = Math.min(0, -260 * d + 900 * d * d);
+    const sit = s.alive && !s.won ? clamp((s.idle - 8) * 3, 0, 1) * 0.24 : 0;
+    const low = s.squash + sit;
+    ctx.translate(p.x, p.y + low * 16 + creak + toss);
+    if (!s.alive) ctx.rotate(-p.dir * Math.min(Math.PI, d * 11));
+    else if (s.dive) ctx.rotate(p.dir * 1.1);
+    ctx.scale(p.dir < 0 ? -1 - low : 1 + low, 1 - low);
+    kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
+    ctx.font = "bold 12px monospace";
+    if (!s.alive) {
+      ctx.fillStyle = "#f4e2b0";
+      for (let i = 0; i < 3; i++) {
+        const a = s.t * 5 + i * 2.1;
+        ctx.fillText("*", p.x + Math.cos(a) * 18, p.y - 22 + toss + Math.sin(a) * 5);
+      }
+    } else if (sit > 0) {
+      ctx.fillStyle = "#8f8b7c";
+      for (let i = 0; i < 3; i++) {
+        const u = (s.t * 0.6 + i / 3) % 1;
+        ctx.fillText(u > 0.5 ? "Z" : "z", p.x + p.dir * (16 + u * 18), p.y - 10 - u * 30);
+      }
+    }
     if (s.fly) {
       const x = p.x + p.dir * 5, y = p.y - 22 + s.squash * 20;
       const up = !s.ground && Math.floor(s.t * 14) % 2 === 0;
