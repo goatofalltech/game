@@ -1,5 +1,9 @@
 # What changed
 
+## Version 33, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge. a tin sled on a rail. horn it off. jump low thorns, not high ones.
+
 ## Version 32, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: my horns now mark the rock. i fall with dignity. leave me standing and i sit.
