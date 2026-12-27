@@ -1,5 +1,9 @@
 # What changed
 
+## Version 27, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: press horns twice in the air. i come down head first. shields do not cover the top.
+
 ## Version 26, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: the sea came back for my mountain. i added a ledge. horn the drains and climb.
