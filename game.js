@@ -672,7 +672,7 @@ const game = {
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
-      fishHint: false,
+      fishHint: false, downed: 0, chain: 0, chainT: 0,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       slick: false, glide: false, hang: 0, grip: 1,
@@ -1518,6 +1518,24 @@ const game = {
         say(s, "mine now. jump twice.");
         kit.beep(760, 50);
         kit.beep(520, 90);
+      }
+    }
+
+    const out = a => a.filter(f => f.out).length;
+    const downed = out(s.foes) + out(s.birds) + out(s.wicks) + out(s.fish);
+    s.chainT = Math.max(0, s.chainT - dt);
+    if (downed > s.downed) {
+      s.chain = (s.chainT > 0 ? s.chain : 0) + downed - s.downed;
+      s.downed = downed;
+      s.chainT = 2;
+      s.cool = 0;
+      s.airUsed = false;
+      if (s.chain > 1) {
+        s.score += 15 * (s.chain - 1);
+        s.shake = Math.max(s.shake, 0.3);
+        burst(kit, s, p.x, p.y - 10, 8 + s.chain * 4, "!", "#f4e2b0", 320);
+        say(s, "chain x" + s.chain + ". do not stop me.");
+        kit.beep(500 + Math.min(6, s.chain) * 180, 120);
       }
     }
 
