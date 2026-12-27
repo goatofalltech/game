@@ -1,5 +1,9 @@
 # What changed
 
+## Version 32, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: my horns now mark the rock. i fall with dignity. leave me standing and i sit.
+
 ## Version 31, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge. no bridge exists until i horn the stake. then it burns behind me.
