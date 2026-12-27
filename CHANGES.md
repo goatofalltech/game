@@ -1,5 +1,9 @@
 # What changed
 
+## Version 30, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a thief moved in. it takes my tins. i horn it and take back all of them.
+
 ## Version 29, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: a late copy of me walks my own steps. new ledge. keep moving, or horn it.
