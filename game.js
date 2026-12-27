@@ -434,11 +434,43 @@ const ROCKIN = ["#6d6a60", "#73564c", "#4f6a68", "#5f5872", "#5c6448", "#566477"
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
+// where on a ledge i first speak, and what i say
+const HINTS = { 5: [340, "wait for the wind. then jump."], 7: [250, "ice. charge, then jump."], 8: [220, "timber. jump, horns, jump."], 9: [190, "a bell. horn it."], 10: [220, "it walks. run with it, then jump."] };
+
+// the whole mountain, one line for each ledge
+const ledgeMap = (ctx, kit, cx, base, rise, wide, n, level, planted, u) => {
+  const half = i => wide - i * (wide - 12) / (n - 1);
+  const spot = i => i >= n ? { x: cx, y: base - n * rise - 3 } : { x: cx - half(i) * 0.4, y: base - i * rise - 7 };
+  ctx.font = "bold 10px monospace";
+  for (let i = 0; i < n; i++) {
+    const y = base - i * rise, h = half(i);
+    ctx.fillStyle = "#6d6a60";
+    ctx.fillText("/", cx - h - 5, y + 2);
+    ctx.fillText("\\", cx + h + 5, y + 2);
+    ctx.fillStyle = i < planted ? ROCKTOP[i] : i === level ? "#f4f0e4" : "#4a4842";
+    ctx.fillText("=".repeat(Math.max(2, Math.floor(h / 3))), cx, y);
+    if (i < planted) {
+      ctx.fillStyle = "#6ea8dc";
+      ctx.fillText("|>", cx + h * 0.6, y - 4);
+    }
+  }
+  ctx.fillStyle = "#c8963c";
+  ctx.fillText("*", cx, base - n * rise - 5);
+  const a = spot(level), b = spot(level + 1);
+  ctx.save();
+  ctx.translate(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - Math.sin(u * Math.PI) * 14);
+  kit.body(ctx, u > 0 && u < 1 ? "jump" : "up", 0.7);
+  ctx.restore();
+  ctx.font = "bold 12px monospace";
+};
+
 const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ", " d ", "o.o", "@ ,"];
 const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8", "#b09a70", "#d0b890"];
 
+// what drifts past each ledge: speed across, speed down, signs, colour
+const DRIFT = { 0: [9, -7, "..'", "#8a7a4a"], 1: [-60, 240, "/", "#5c2f2a"], 2: [15, 0, "~", "#2f4a48"], 4: [0, -46, "''^", "#4d6b40"], 5: [25, 0, "-", "#3d4a5a"], 6: [0, -28, "..'", "#a8603a"], 7: [-24, 55, "..*", "#6f94a6"], 11: [0, -34, "oo.", "#7a4a48"] };
 const weather = (ctx, s, cam) => {
-  const L = s.level;
+  const L = s.level, w = DRIFT[L] || [-12, 34, "...*", "#7d7794"];
   ctx.font = "bold 12px monospace";
   if (L === 0 || L === 3 || L === 5 || L === 7) {
     for (let i = 0; i < 26; i++) {
@@ -449,64 +481,16 @@ const weather = (ctx, s, cam) => {
   }
   if (L === 3) {
     ctx.fillStyle = "#d8d2ea";
-    ctx.fillText(".-##-.", 384, 62);
-    ctx.fillText("(##  ##)", 384, 74);
-    ctx.fillText("(#### #)", 384, 86);
-    ctx.fillText("'-##-'", 384, 98);
+    [".-##-.", "(##  ##)", "(#### #)", "'-##-'"].forEach((row, i) => ctx.fillText(row, 384, 62 + i * 12));
   }
+  const blown = L === 5 ? Math.floor(s.t / 4) * 2 + Math.max(0, s.t % 4 - 2) : 0;
+  ctx.fillStyle = gustOn(L, s.t) ? "#8ca3ba" : w[3];
   for (let i = 0; i < 24; i++) {
-    const bx = i * 83 + 20, by = i * 137 + 40;
-    let x, y, ch;
-    if (L === 0) {
-      x = bx + s.t * 9 + Math.sin(s.t + i) * 14;
-      y = by - s.t * 7;
-      ch = i % 3 ? "." : "'";
-      ctx.fillStyle = "#8a7a4a";
-    } else if (L === 1) {
-      x = bx - s.t * 60;
-      y = by + s.t * 240;
-      ch = "/";
-      ctx.fillStyle = "#5c2f2a";
-    } else if (L === 2) {
-      x = bx + s.t * (10 + i % 4 * 5);
-      y = 300 + (i * 29) % 170 + Math.sin(s.t * 0.7 + i) * 8;
-      ch = "~ ~  ~";
-      ctx.fillStyle = "#2f4a48";
-    } else if (L === 5) {
-      const blown = Math.floor(s.t / 4) * 2 + Math.max(0, s.t % 4 - 2);
-      x = bx + s.t * 25 + blown * (320 + i % 5 * 30);
-      y = by + Math.sin(s.t * 2 + i) * 6;
-      ch = gustOn(L, s.t) ? "----" : "-";
-      ctx.fillStyle = gustOn(L, s.t) ? "#8ca3ba" : "#3d4a5a";
-    } else if (L === 7) {
-      x = bx - s.t * 24 + Math.sin(s.t + i) * 8;
-      y = by + s.t * 55;
-      ch = i % 3 ? "." : "*";
-      ctx.fillStyle = "#6f94a6";
-    } else if (L === 6) {
-      x = bx + Math.sin(s.t * 2 + i) * 12;
-      y = by - s.t * 28;
-      ch = i % 3 ? "." : "'";
-      ctx.fillStyle = "#a8603a";
-    } else if (L === 11) {
-      x = bx + Math.sin(s.t * 3 + i) * 6;
-      y = by - s.t * 34;
-      ch = i % 3 ? "o" : ".";
-      ctx.fillStyle = "#7a4a48";
-    } else if (L === 4) {
-      x = bx + Math.sin(s.t + i) * 10;
-      y = by - s.t * 46;
-      ch = i % 3 ? "'" : "^";
-      ctx.fillStyle = "#4d6b40";
-    } else {
-      x = bx + Math.sin(s.t * 1.3 + i) * 18 - s.t * 12;
-      y = by + s.t * 34;
-      ch = i % 4 ? "." : "*";
-      ctx.fillStyle = "#7d7794";
-    }
+    let x = i * 83 + 20 + s.t * w[0] + Math.sin(s.t + i) * 12 + blown * (320 + i % 5 * 30);
+    let y = i * 137 + 40 + s.t * w[1];
     x = ((x - cam.x * 0.5) % 500 + 500) % 500 - 10;
-    y = L === 2 ? y : (y % 500 + 500) % 500 - 10;
-    ctx.fillText(ch, x, y);
+    y = L === 2 ? 300 + (i * 29) % 170 : (y % 500 + 500) % 500 - 10;
+    ctx.fillText(gustOn(L, s.t) ? "----" : w[2][i % w[2].length], x, y);
   }
 };
 
@@ -847,6 +831,12 @@ const game = {
     s.squash = Math.max(0, s.squash - dt * 1.6);
     s.streakT = Math.max(0, s.streakT - dt);
     if (s.won) {
+      const since = s.t - s.wonAt;
+      if (since >= 0.8 && since - dt < 0.8) kit.beep(420, 60);
+      if (since >= 1.5 && since - dt < 1.5) {
+        kit.beep(988, 90);
+        kit.beep(1480, 140);
+      }
       s.raise = Math.min(1, s.raise + dt * 1.8);
       if (s.winT < 1.2) {
         const before = Math.floor(s.winT / 0.3);
@@ -1103,25 +1093,10 @@ const game = {
     }
 
     if (gustOn(s.level, s.t) && !gustOn(s.level, s.t - dt)) kit.beep(260, 220);
-    if (s.level === 5 && !s.hinted && p.x > 340) {
+    const hint = HINTS[s.level];
+    if (hint && !s.hinted && p.x > hint[0]) {
       s.hinted = true;
-      say(s, "wait for the wind. then jump.");
-    }
-    if (s.level === 8 && !s.hinted && p.x > 220) {
-      s.hinted = true;
-      say(s, "timber. jump, horns, jump.");
-    }
-    if (s.level === 9 && !s.hinted && p.x > 190) {
-      s.hinted = true;
-      say(s, "a bell. horn it.");
-    }
-    if (s.level === 7 && !s.hinted && p.x > 250) {
-      s.hinted = true;
-      say(s, "ice. charge, then jump.");
-    }
-    if (s.level === 10 && !s.hinted && p.x > 220) {
-      s.hinted = true;
-      say(s, "it walks. run with it, then jump.");
+      say(s, hint[1]);
     }
     const drift = p.vx + s.carry + (!s.ground && !s.dive && gustOn(s.level, s.t) ? 100 : 0);
     p.x += drift * dt;
@@ -2343,7 +2318,11 @@ const game = {
       ctx.globalAlpha = clamp((2.8 - s.t) / 0.5, 0, 1);
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
       ctx.fillStyle = "#141413";
-      ctx.fillRect(84, 66, 312, 86);
+      ctx.fillRect(84, 66, 312, 224);
+      ledgeMap(ctx, this.kit, 240, 260, 8, 84, this.levels.length, s.level, s.level, 0);
+      const left = this.levels.length - s.level;
+      ctx.fillStyle = "#8f8b7c";
+      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 278);
       ctx.fillStyle = "#6ea8dc";
       ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
       ctx.fillText("ledge " + (s.level + 1), 240, 92);
@@ -2363,21 +2342,23 @@ const game = {
       const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length;
       const clean = s.eaten === s.tins.length;
       ctx.fillStyle = "#141413";
-      ctx.fillRect(84, top, 312, 118);
+      ctx.fillRect(36, top, 408, 118);
+      const hop = clamp((s.t - s.wonAt - 0.8) / 0.7, 0, 1);
+      ledgeMap(ctx, this.kit, 370, top + 108, 7, 58, this.levels.length, s.level, s.winT > 0.2 ? s.level + 1 : s.level, hop);
       ctx.fillStyle = "#6ea8dc";
-      ctx.fillText("========== ledge taken ==========", 240, top + 12);
+      ctx.fillText("========== ledge taken ==========", 170, top + 12);
       ctx.fillStyle = "#c8963c";
-      if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 240, top + 36);
+      if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 170, top + 36);
       ctx.fillStyle = "#d9584a";
-      if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 240, top + 56);
+      if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 170, top + 56);
       ctx.fillStyle = "#e8e4d8";
-      if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 240, top + 76);
+      if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 170, top + 76);
       if (s.winT > 0.95) {
         let verdict = "> the rest can wait for me.";
         if (down === reds) verdict = "> the ledge is quiet now.";
         if (clean) verdict = "> clean plate.";
         if (clean && down === reds) verdict = "> nothing left. as intended.";
-        ctx.fillText(verdict, 240, top + 102);
+        ctx.fillText(verdict, 170, top + 102);
       }
     }
     ctx.restore();
@@ -2392,18 +2373,20 @@ const game = {
 
   over(level, progress) {
     if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
-    if (level === 0) return "The mountain is patient. Your horns are not decoration.";
-    if (level === 1) return "A red candle falls. You were under it. Next time, be elsewhere.";
-    if (level === 2) return "The ledge was rotten. It told you by shaking. Do not stay.";
-    if (level === 4) return "The green candle carries whoever stands on it. It does not catch.";
-    if (level === 5) return "The wind carries what is in the air. Wait for it. Then leave the ground.";
-    if (level === 6) return "The dark keeps what you do not light. Ram the coal.";
-    if (level === 7) return "The ice keeps your speed. Turn early. It does not forgive late.";
-    if (level === 8) return "Old wood holds horns, but not for long. Jump, ram, jump.";
-    if (level === 9) return "The bell moves the rock. Look what you stand on before you ring.";
-    if (level === 10) return "The scree walks. Run with it and jump late. It throws you.";
-    if (level === 11) return "The tide does not hurry. Neither may you stop. Horn the drains.";
-    return "The stone does the heavy work. You only have to hit it. And not fall.";
+    return [
+      "The mountain is patient. Your horns are not decoration.",
+      "A red candle falls. You were under it. Next time, be elsewhere.",
+      "The ledge was rotten. It told you by shaking. Do not stay.",
+      "The stone does the heavy work. You only have to hit it. And not fall.",
+      "The green candle carries whoever stands on it. It does not catch.",
+      "The wind carries what is in the air. Wait for it. Then leave the ground.",
+      "The dark keeps what you do not light. Ram the coal.",
+      "The ice keeps your speed. Turn early. It does not forgive late.",
+      "Old wood holds horns, but not for long. Jump, ram, jump.",
+      "The bell moves the rock. Look what you stand on before you ring.",
+      "The scree walks. Run with it and jump late. It throws you.",
+      "The tide does not hurry. Neither may you stop. Horn the drains."
+    ][level];
   }
 };
 return game;
