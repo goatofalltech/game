@@ -1,5 +1,9 @@
 # What changed
 
+## Version 15, 2026-12-27
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge on top, all black ice. charge, then jump, and see how far i go.
+
 ## Version 14, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: where you fell, i gave ground. wider rot, smaller gaps, slower red.
