@@ -1,5 +1,9 @@
 # What changed
 
+## Version 43, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge where the mountain breathes. jump into its breath and rise.
+
 ## Version 42, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: horn a falling red candle now. it turns green and leaves upward. as it should.
