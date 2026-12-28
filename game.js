@@ -496,6 +496,9 @@ const tileAt = (s, c, r) => {
 const solid = (s, c, r) => {
   const ch = tileAt(s, c, r);
   if (ch === "#" || ch === "%" || ch === "~" || ch === "H" || ch === "P" || ch === "I" || ch === "R" || ch === "W" || ch === "A" || ch === "Z" || ch === ">" || ch === "<") return true;
+  for (const q of s.slabs) {
+    if (q.ang === 0 && c === q.col && r >= q.row - q.h && r < q.row) return true;
+  }
   for (const b of s.balls) {
     if (b.mode !== 0) continue;
     const bc = b.x / T - 1, br = b.y / T - 1;
@@ -831,10 +834,42 @@ ROCKIN.push("#70545a");
 
 HINTS[17] = [200, "warm air. jump into it."];
 
+const stoodMap = () => {
+  const g = blank(106);
+  const teeth = pit(g);
+  ground(g, 0, 11, 19);
+  teeth(12, 24);
+  ground(g, 25, 34, 19);
+  ground(g, 35, 37, 17);
+  ground(g, 38, 45, 16);
+  teeth(46, 58);
+  ground(g, 59, 68, 16);
+  ground(g, 69, 78, 14);
+  teeth(79, 91);
+  ground(g, 92, 105, 14);
+  put(g, "c", [[6,18],[7,18],[8,18],[15,18],[18,17],[21,18],[28,18],[36,16],[40,15],[49,15],[52,14],[55,15],[62,15],[71,13],[82,13],[85,12],[88,13],[99,13]]);
+  put(g, "b", [[31, 18], [41, 15], [64, 15], [74, 13]]);
+  put(g, "B", [[97, 13]]);
+  put(g, "v", [[62, 7], [99, 5]]);
+  put(g, "F", [[103, 13]]);
+  return done(g);
+};
+
+const SLABS = { 18: [[11, 19, 14], [45, 16, 14], [78, 14, 14]] };
+more(stoodMap());
+GRASS.push([[29, 18]]);
+SKY.push("#26283a");
+ROCKTOP.push("#e4dcf0");
+ROCKIN.push("#605a70");
+RUNNERS.push([66, 15]);
+
+
+HINTS[18] = [150, "a standing stone. horn it over."];
+
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }, { name: "the long ropes" }, { name: "the breathing cracks" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }, { name: "the long ropes" }, { name: "the breathing cracks" }, { name: "the standing stones" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -894,6 +929,7 @@ const game = {
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
     s.mimics = (TRAPS[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1] * T + 14, mode: 0, t: 0, dir: -1, out: false, vx: 0, vy: 0 }));
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
+    s.slabs = (SLABS[level] || []).map(a => ({ col: a[0], row: a[1], h: a[2], x: (a[0] + 1) * T, ang: 0, w: 0, down: false }));
     s.runners = [{ x: RUNNERS[level][0] * T + 12, y: RUNNERS[level][1] * T + 13, got: false }];
     this.s = s;
   },
@@ -926,11 +962,7 @@ const game = {
       }
       s.raise = Math.min(1, s.raise + dt * 1.8);
       if (s.winT < 1.2) s.winT += dt;
-const shot = Math.floor(since * 3);
-if (shot !== Math.floor((since - dt) * 3) && shot <= (s.rammed ? 8 : 3)) {
-burst(kit, s, s.fx - 140 + kit.rand() * 220, s.fy - 80 - kit.rand() * 90, 16, "*", shot % 2 ? "#6ea8dc" : "#c8963c", 260);
-kit.beep(392 + shot * 98, 50);
-}
+
     }
 
 for (const q of s.fish.concat(s.mimics)) {
@@ -993,7 +1025,7 @@ for (let i = 0; i < s.sleds.length; i++) {
 const q = s.sleds[i];
 if (q.v !== 0) {
 q.x += q.v * dt;
-if (Math.floor(s.t * 7) !== Math.floor((s.t - dt) * 7) && Math.abs(q.x - p.x) < 300) kit.beep(105, 18);
+
 if ((q.v > 0 && q.x >= q.x1) || (q.v < 0 && q.x <= q.x0)) {
 q.x = q.v > 0 ? q.x1 : q.x0;
 q.v = 0;
@@ -1073,13 +1105,46 @@ const burnt = Math.max(0, q.lit - BURN_WAIT) * BURN;
 for (let i = 0; i < n; i++) {
 if (i <= q.lit * 15 && (i + 1) * T > burnt) s.planks[(q.c0 + i) + "," + q.row] = true;
 }
-if (burnt > 0 && Math.floor(q.lit * 6) !== Math.floor((q.lit - dt) * 6)) {
-burst(kit, s, q.c0 * T + burnt, q.row * T, 3, "'", "#e8a050", 120);
-kit.beep(90, 20);
-}
+
 if (burnt >= n * T) q.lit = -1;
 }
 if (q.lit < 0 && s.charge > 0 && Math.abs(q.x - p.x - p.dir * 15) < 20 && Math.abs(q.y - p.y) < 26) unroll(kit, s, q);
+}
+for (const q of s.slabs) {
+if (q.down) {
+for (let i = 0; i < q.h; i++) s.planks[(q.col + 1 + i) + "," + q.row] = true;
+} else if (q.w > 0) {
+q.w += 4 * dt;
+q.ang += q.w * dt;
+if (q.ang >= Math.PI / 2) {
+q.ang = Math.PI / 2;
+q.down = true;
+s.shake = 0.5;
+s.stop = 0.1;
+for (let i = 1; i < q.h; i += 2) burst(kit, s, q.x + i * T, q.row * T, 5, "#", "#e4dcf0", 200);
+for (const f of s.foes) {
+if (f.out || f.x < q.x || f.x > q.x + q.h * T + 12 || Math.abs(f.y - q.row * T + 11) > 30) continue;
+f.out = true;
+f.vx = 180;
+f.vy = -340;
+s.score += 40;
+}
+say(s, "it lies down for me.");
+kit.beep(50, 350);
+kit.beep(100, 160);
+}
+} else if (s.charge > 0 && p.dir > 0 && p.x < q.x && p.x > q.x - 46 && p.y > (q.row - q.h) * T && p.y < q.row * T) {
+q.w = 0.25;
+q.ang = 0.001;
+s.charge = 0;
+p.vx = -90;
+s.score += 20;
+s.shake = 0.2;
+s.stop = 0.08;
+burst(kit, s, q.x - 24, p.y, 12, "*", "#e8e4d8", 220);
+say(s, "over you go.");
+kit.beep(90, 200);
+}
 }
 for (const q of s.pans) {
 if (q.lit) { q.t += dt; continue; }
@@ -1198,7 +1263,7 @@ kit.beep(150, 90);
       }
       if (s.charge > 0) continue;
       p.vy = c < 2.4 ? Math.max(-250, p.vy - 2300 * dt) : Math.min(60, p.vy);
-      if (Math.floor(s.t * 10) !== Math.floor((s.t - dt) * 10)) burst(kit, s, p.x, p.y + 16, 2, "'", "#f4d8c4", 90);
+
     }
 
     const hint = HINTS[s.level];
@@ -1302,10 +1367,7 @@ s.airUsed = s.glide = false;
 const left = tileAt(s, c0, under), right = tileAt(s, c1, under);
 s.slick = left === "I" || right === "I";
 s.carry = left === ">" || right === ">" ? 90 : left === "<" || right === "<" ? -90 : 0;
-if (s.carry !== 0 && Math.floor(s.t * 8) !== Math.floor((s.t - dt) * 8)) {
-burst(kit, s, p.x, p.y + 14, 2, ".", "#e4d0a0", 90);
-kit.beep(s.carry > 0 ? 120 : 80, 15);
-}
+
 if (!was && fallSpeed > 220) {
 burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
 s.shake = Math.max(s.shake, 0.08);
@@ -1356,7 +1418,7 @@ p.y = q.y + Math.cos(a) * q.grip;
 p.vx = p.vy = 0;
 s.ground = s.jumping = s.dive = false;
 s.charge = s.coyote = 0;
-if (Math.floor((s.t * 2.4 + q.off) / Math.PI + 0.5) !== Math.floor(((s.t - dt) * 2.4 + q.off) / Math.PI + 0.5)) kit.beep(95, 60);
+
 }
 } else if (s.swing < 0 && q.cool <= 0 && s.charge > 0) {
 const dy = p.y - q.y;
@@ -1391,9 +1453,7 @@ kit.beep(420, 80);
         if (Math.abs(p.x - Number(at[0]) * T - 12) > 30 || Math.abs(p.y - Number(at[1]) * T - 12) > 34) delete s.gone[k];
       }
     }
-const paced = Math.floor(s.anim * 5.5);
 s.anim += Math.abs(p.vx) * dt / 165;
-if (s.ground && Math.abs(p.vx) > 100 && Math.floor(s.anim * 5.5) !== paced) kit.beep(s.slick ? 600 : 90, 14);
 
 
     r0 = Math.floor((p.y - 12) / T);
@@ -1430,7 +1490,7 @@ kit.beep(75, 260);
 if (s.tideHold > 0) s.tideHold -= dt;
 else {
 s.tide = Math.max(TIDE_TOP, s.tide - 17 * dt);
-if (Math.floor(s.t / 1.1) !== Math.floor((s.t - dt) / 1.1)) kit.beep(s.tide - p.y < 80 ? 130 : 65, 90);
+
 }
 if (p.y + 10 > s.tide) die(kit, s);
 }
@@ -1443,10 +1503,7 @@ const dir = b.vx > 0 ? 1 : -1;
 const before = Math.floor(b.spin / 30);
 b.x += b.vx * dt;
 b.spin += Math.abs(b.vx) * dt;
-if (Math.floor(b.spin / 30) !== before) {
-burst(kit, s, b.x, b.y + 22, 2, ".", "#a9a594", 90);
-kit.beep(70, 30);
-}
+
 const c = Math.floor((b.x + dir * 24) / T), r = b.y / T - 1;
 for (const f of s.foes) {
 if (f.out || Math.abs(f.x - b.x) > 30 || Math.abs(f.y - b.y - 11) > 28) continue;
@@ -1755,10 +1812,7 @@ const high = s.level === 0 ? 40 : 52;
 f.y = c < 2.1 ? f.lip + 90 : f.lip + 90 - (90 + high) * Math.sin((c - 2.1) / 1.1 * Math.PI);
 const dx = Math.abs(f.x - p.x), dy = f.y - p.y;
 if (dx < 240 && c >= 1.6 && before < 1.6) kit.beep(170, 60);
-if (dx < 300 && c >= 2.1 && before < 2.1) {
-burst(kit, s, f.x, f.lip + 14, 9, "~", "#8ca3ba", 180);
-kit.beep(450, 50);
-}
+
 if (!s.fishHint && dx < 130 && c >= 1.6 && c < 2.1) {
 s.fishHint = true;
 say(s, "bubbles. on a mountain.");
@@ -1845,7 +1899,7 @@ if (e.live) {
 [e.x, e.y, e.dir, e.ground] = s.trail[0];
 if (!before) kit.beep(196, 120);
 const dx = Math.abs(e.x - p.x), dy = Math.abs(e.y - p.y);
-if (dx < 80 && dy < 60 && Math.floor(s.t * 3) !== Math.floor((s.t - dt) * 3)) kit.beep(98, 40);
+
 if ((s.charge > 0 || s.dive) && dx < 30 && dy < 30) {
 e.live = false;
 e.off = 3.5;
@@ -1911,13 +1965,7 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.chainT = 2;
       s.cool = 0;
       s.airUsed = false;
-      if (s.chain > 1) {
-        s.score += 15 * (s.chain - 1);
-        s.shake = Math.max(s.shake, 0.3);
-        burst(kit, s, p.x, p.y - 10, 8 + s.chain * 4, "!", "#f4e2b0", 320);
-        say(s, "chain x" + s.chain + ". do not stop me.");
-        kit.beep(500 + Math.min(6, s.chain) * 180, 120);
-      }
+      if (s.chain > 1) s.score += 15 * (s.chain - 1);
     }
 
 
@@ -2015,7 +2063,7 @@ ctx.fillText("===", x, y - 8);
 ctx.fillStyle = "#5f98b0";
 ctx.fillText((c + Math.floor(s.t * 2)) % 7 === 0 ? " * " : " / ", x, y + 1);
 ctx.fillText(c % 2 ? "/  " : "  /", x, y + 9);
-} else if (ch === "R") {
+} else if (ch === "R" && s.slabs.length === 0) {
 ctx.fillStyle = "#e4c088";
 ctx.fillText("=#=", x, y - 7);
 ctx.fillStyle = "#8a6a48";
@@ -2111,6 +2159,21 @@ ctx.fillText("\\_/V\\_/", q.x, 524);
       }
     }
 
+
+for (const q of s.slabs) {
+if (q.x + q.h * T < cam.x - 20 || q.x > cam.x + 520) continue;
+ctx.save();
+ctx.translate(q.x - 12 * Math.cos(q.ang), q.row * T + 12 * Math.sin(q.ang));
+ctx.rotate(q.ang);
+for (let i = 0; i < q.h * 2; i++) {
+ctx.fillStyle = i % 4 === 3 ? "#8a80a0" : "#cbbfe0";
+ctx.fillText(i % 4 === 3 ? "|::|" : "[##]", 0, -i * 12 - 6);
+}
+ctx.fillStyle = "#f4f0e4";
+ctx.fillText("/\\", 0, -q.h * T - 5);
+ctx.restore();
+
+}
 
 for (let i = 0; i < s.sleds.length; i++) {
 const q = s.sleds[i];
@@ -2232,8 +2295,7 @@ ctx.fillText(Math.floor(s.t * 8) % 2 ? "/  >" : " <\\ ", q.x, q.y + 8);
 const wave = Math.sin(s.t * 6) * 2;
 if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
 else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
-const ring2 = (s.t - s.wonAt) * 300;
-if (s.won && ring2 < 210) for (let i = 0; i < 16; i++) ctx.fillText("*", s.fx + Math.cos(i * 0.39) * ring2, s.fy - 14 + Math.sin(i * 0.39) * ring2);
+
 
     for (const k of s.candles) {
       if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 260) continue;
@@ -2325,10 +2387,7 @@ if (s.won && ring2 < 210) for (let i = 0; i < 16; i++) ctx.fillText("*", s.fx + 
         if (f.ding > 0) ctx.fillText("CLANG", f.x, f.y - 24);
         ctx.font = "bold 10px monospace";
       }
-      if (f.out && f.hot > 0) {
-        ctx.fillStyle = "#77735f";
-        ctx.fillText("= = =", f.x - (f.vx > 0 ? 32 : -32), f.y);
-      }
+
     }
 
     ctx.font = "bold 12px monospace";
@@ -2474,14 +2533,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     let pose = "up";
     if (!s.ground) pose = "jump";
     else if (Math.abs(p.vx) > 20) pose = "w" + (Math.floor(s.anim * 11) % 4);
-    if (s.charge > 0 && s.alive) {
-      ctx.save();
-      ctx.globalAlpha = 0.3;
-      ctx.translate(p.x - p.dir * 22, p.y);
-      if (p.dir < 0) ctx.scale(-1, 1);
-      kit.body(ctx, pose, 1.9);
-      ctx.restore();
-    }
+
     ctx.save();
     if (s.safe > 0 && Math.floor(s.t * 14) % 2 === 0) ctx.globalAlpha = 0.35;
     const creak = s.hang > 0 && s.hang < 0.6 ? Math.sin(s.t * 80) * 2 : 0;
@@ -2495,13 +2547,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
     ctx.font = "bold 12px monospace";
-    if (!s.alive) {
-      ctx.fillStyle = "#f4e2b0";
-      for (let i = 0; i < 3; i++) {
-        const a = s.t * 5 + i * 2.1;
-        ctx.fillText("*", p.x + Math.cos(a) * 18, p.y - 22 + toss + Math.sin(a) * 5);
-      }
-    }
+
 
     if (s.shield) {
       ctx.font = "bold 12px monospace";
@@ -2597,9 +2643,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
       ctx.fillStyle = "#141413";
       ctx.fillRect(84, 66, 312, 228);
-      const left = this.levels.length - s.level;
-      ctx.fillStyle = "#8f8b7c";
-      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 280);
+
       ctx.fillStyle = "#6ea8dc";
       ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
       ctx.fillText("ledge " + (s.level + 1), 240, 92);
@@ -2655,6 +2699,7 @@ if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as int
 
   over(level, progress) {
     if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
+if (level === 18) return "Horn the tall stone from the left. Then it is a road.";
 return level === 17 ? "Jump into the warm air. Wait to rise, then cross." : "Your horns are not decoration.";
   }
 };
