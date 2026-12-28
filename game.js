@@ -402,6 +402,8 @@ const bite = (kit, s, q) => {
 };
 
 
+const RUNNERS = [[27,18],[58,16],[60,14],[44,18],[38,12],[77,17],[50,15],[82,14],[35,11],[31,18],[31,18],[31,14],[42,14],[58,16],[93,18],[50,13],[67,16],[44,8]];
+
 const stakeMap = () => {
   const g = blank(100);
   const teeth = pit(g);
@@ -728,6 +730,7 @@ if (ch === "~") s.crumb[c + "," + under] = 0.02;
 }
 const near = (q, wide, high) => Math.abs(q.x - p.x) < wide && Math.abs(q.y - p.y) < high;
 for (const q of s.mimics) if (!q.out && near(q, 56, 22)) bite(kit, s, q);
+
 for (const q of s.bells) if (q.cool <= 0 && near(q, 40, 30)) ring(kit, s, q);
 for (const q of s.stakes) if (q.lit < 0 && near(q, 40, 30)) unroll(kit, s, q);
 for (const q of s.pans) if (!q.lit && near(q, 40, 30)) light(kit, s, q);
@@ -902,6 +905,7 @@ const game = {
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
     s.mimics = (TRAPS[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1] * T + 14, mode: 0, t: 0, dir: -1, out: false, vx: 0, vy: 0 }));
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
+    s.runners = [{ x: RUNNERS[level][0] * T + 12, y: RUNNERS[level][1] * T + 13, got: false }];
     this.s = s;
   },
 
@@ -1308,93 +1312,83 @@ kit.beep(900, 90);
     const was = s.ground;
     s.ground = p.vy >= 0 && (onPump >= 0 || onSled >= 0 || solid(s, c0, under) || solid(s, c1, under));
     if (s.dive && s.ground) slam(kit, s);
-    if (s.ground) {
-      s.airUsed = false;
-      s.glide = false;
-      s.slick = tileAt(s, c0, under) === "I" || tileAt(s, c1, under) === "I";
-      const left = tileAt(s, c0, under), right = tileAt(s, c1, under);
-      s.carry = left === ">" || right === ">" ? 90 : left === "<" || right === "<" ? -90 : 0;
-      if (s.carry !== 0 && Math.floor(s.t * 8) !== Math.floor((s.t - dt) * 8)) {
-        burst(kit, s, p.x, p.y + 14, 2, ".", "#e4d0a0", 90);
-        kit.beep(s.carry > 0 ? 120 : 80, 15);
-      }
-      if (!was && fallSpeed > 220) {
-        burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
-        s.shake = Math.max(s.shake, 0.08);
-        s.squash = 0.22;
-        kit.beep(150, 35);
+if (s.ground) {
+s.airUsed = s.glide = false;
+const left = tileAt(s, c0, under), right = tileAt(s, c1, under);
+s.slick = left === "I" || right === "I";
+s.carry = left === ">" || right === ">" ? 90 : left === "<" || right === "<" ? -90 : 0;
+if (s.carry !== 0 && Math.floor(s.t * 8) !== Math.floor((s.t - dt) * 8)) {
+burst(kit, s, p.x, p.y + 14, 2, ".", "#e4d0a0", 90);
+kit.beep(s.carry > 0 ? 120 : 80, 15);
+}
+if (!was && fallSpeed > 220) {
+burst(kit, s, p.x, p.y + 14, 7, ".", "#e8e4d8", 140);
+s.shake = Math.max(s.shake, 0.08);
+s.squash = 0.22;
+kit.beep(150, 35);
+}
+if (onSled >= 0) {
+const q = s.sleds[onSled];
+if (s.charge > 0 && p.x > q.x && p.x < q.x + 96) {
+if (q.v === 0 && q.x < q.x1) {
+q.v = q.speed;
+say(s, "push off.");
+burst(kit, s, q.x, q.y + 8, 10, "=", "#e8e4d8", 200);
+kit.beep(240, 70);
+kit.beep(480, 110);
+}
+if (q.v > 0 && q.x < q.x1 - 40) s.charge = p.vx = 0;
+}
+s.carry = q.v;
+}
+for (const c of [c0, c1]) {
+const k = c + "," + under;
+if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.6;
+}
+}
 
-      }
-      if (onSled >= 0) {
-        const q = s.sleds[onSled];
-        if (s.charge > 0 && p.x > q.x && p.x < q.x + 96) {
-          if (q.v === 0 && q.x < q.x1) {
-            q.v = q.speed;
-            say(s, "push off.");
-            burst(kit, s, q.x, q.y + 8, 10, "=", "#e8e4d8", 200);
-            kit.beep(240, 70);
-            kit.beep(480, 110);
-          }
-          if (q.v > 0 && q.x < q.x1 - 40) {
-            s.charge = 0;
-            p.vx = 0;
-          }
-        }
-        s.carry = q.v;
-      }
-      for (const c of [c0, c1]) {
-        const k = c + "," + under;
-        if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.6;
-      }
-    }
-
-    for (let i = 0; i < s.ropes.length; i++) {
-      const q = s.ropes[i];
-      q.cool = Math.max(0, q.cool - dt);
-      const a = swingAt(s, q);
-      if (s.swing === i) {
-        if (s.buffer > 0) {
-          s.swing = -1;
-          q.cool = 0.5;
-          s.buffer = 0;
-          p.dir = move < 0 ? -1 : 1;
-          p.vx = p.dir * 270;
-          p.vy = -400;
-          s.glide = true;
-          s.jumping = false;
-          s.airUsed = false;
-          s.cool = 0;
-          burst(kit, s, p.x, p.y, 8, "~", "#c9a06b", 160);
-          kit.beep(640, 70);
-        } else {
-          q.grip = Math.min(q.len, q.grip + 220 * dt);
-          p.x = q.x + Math.sin(a) * q.grip;
-          p.y = q.y + Math.cos(a) * q.grip;
-          p.vx = 0;
-          p.vy = 0;
-          s.ground = false;
-          s.jumping = false;
-          s.dive = false;
-          s.charge = 0;
-          s.coyote = 0;
-          if (Math.floor((s.t * 2.4 + q.off) / Math.PI + 0.5) !== Math.floor(((s.t - dt) * 2.4 + q.off) / Math.PI + 0.5)) kit.beep(95, 60);
-        }
-      } else if (s.swing < 0 && q.cool <= 0 && s.charge > 0) {
-        const dy = p.y - q.y;
-        if (dy > 40 && dy < Math.cos(a) * q.len + 24 && Math.abs(p.x - q.x - Math.tan(a) * dy) < 24) {
-          s.swing = i;
-          q.grip = Math.min(q.len, dy);
-          if (!q.paid) { q.paid = true; s.score += 20; }
-          s.charge = 0;
-          s.shake = Math.max(s.shake, 0.12);
-          s.stop = 0.05;
-          burst(kit, s, p.x, p.y - 10, 10, "'", "#e6c08a", 180);
-          say(s, "mine. jump lets go.");
-          kit.beep(210, 60);
-          kit.beep(420, 80);
-        }
-      }
-    }
+for (let i = 0; i < s.ropes.length; i++) {
+const q = s.ropes[i];
+q.cool = Math.max(0, q.cool - dt);
+const a = swingAt(s, q);
+if (s.swing === i) {
+if (s.buffer > 0) {
+s.swing = -1;
+q.cool = 0.5;
+s.buffer = 0;
+p.dir = move < 0 ? -1 : 1;
+p.vx = p.dir * 270;
+p.vy = -400;
+s.glide = true;
+s.jumping = s.airUsed = false;
+s.cool = 0;
+burst(kit, s, p.x, p.y, 8, "~", "#c9a06b", 160);
+kit.beep(640, 70);
+} else {
+q.grip = Math.min(q.len, q.grip + 220 * dt);
+p.x = q.x + Math.sin(a) * q.grip;
+p.y = q.y + Math.cos(a) * q.grip;
+p.vx = p.vy = 0;
+s.ground = s.jumping = s.dive = false;
+s.charge = s.coyote = 0;
+if (Math.floor((s.t * 2.4 + q.off) / Math.PI + 0.5) !== Math.floor(((s.t - dt) * 2.4 + q.off) / Math.PI + 0.5)) kit.beep(95, 60);
+}
+} else if (s.swing < 0 && q.cool <= 0 && s.charge > 0) {
+const dy = p.y - q.y;
+if (dy > 40 && dy < Math.cos(a) * q.len + 24 && Math.abs(p.x - q.x - Math.tan(a) * dy) < 24) {
+s.swing = i;
+q.grip = Math.min(q.len, dy);
+if (!q.paid) { q.paid = true; s.score += 20; }
+s.charge = 0;
+s.shake = Math.max(s.shake, 0.12);
+s.stop = 0.05;
+burst(kit, s, p.x, p.y - 10, 10, "'", "#e6c08a", 180);
+say(s, "mine. jump lets go.");
+kit.beep(210, 60);
+kit.beep(420, 80);
+}
+}
+}
 
     for (const k in s.crumb) {
       s.crumb[k] -= dt;
@@ -1832,6 +1826,24 @@ if ((s.charge > 0 && dx < 30 && Math.abs(dy) < 28) || (s.dive && dx < 24 && dy >
 else if (q.mode === 2 && dx < 18 && Math.abs(dy) < 22) hurt(kit, s);
 }
 
+for (const q of s.runners) {
+if (q.got) continue;
+const side = q.x < p.x ? -1 : 1, high = Math.abs(q.y - p.y);
+if (Math.abs(q.x - p.x) < 110 && high < 40) {
+const col = Math.floor((q.x + side * 12) / T), row = Math.floor(q.y / T);
+if (!solid(s, col, row) && solid(s, col, row + 1) && tileAt(s, col, row) !== "^") q.x += side * 130 * dt;
+}
+if (Math.abs(q.x - p.x) < (s.charge > 0 ? 30 : 20) && high < 26) {
+q.got = true;
+s.score += 60;
+s.shake = 0.25;
+burst(kit, s, q.x, q.y, 20, "$", "#c8963c", 300);
+say(s, "legs. adorable.");
+kit.beep(1319, 90);
+kit.beep(1760, 160);
+}
+}
+
 if (s.level === 12 && s.alive) {
 const e = s.echo;
 if (!e.awake && p.x > 230) {
@@ -1846,21 +1858,15 @@ e.off = Math.max(0, e.off - dt);
 const before = e.live;
 e.live = s.trail.length >= LATE && e.off <= 0;
 if (e.live) {
-const a = s.trail[0];
-e.x = a[0];
-e.y = a[1];
-e.dir = a[2];
-e.ground = a[3];
+[e.x, e.y, e.dir, e.ground] = s.trail[0];
 if (!before) kit.beep(196, 120);
 const dx = Math.abs(e.x - p.x), dy = Math.abs(e.y - p.y);
 if (dx < 80 && dy < 60 && Math.floor(s.t * 3) !== Math.floor((s.t - dt) * 3)) kit.beep(98, 40);
 if ((s.charge > 0 || s.dive) && dx < 30 && dy < 30) {
 e.live = false;
 e.off = 3.5;
-if (!e.paid) {
+if (!e.paid) s.score += 30;
 e.paid = true;
-s.score += 30;
-}
 s.shake = 0.3;
 s.stop = 0.1;
 burst(kit, s, e.x, e.y, 22, "%", "#d9584a", 300);
@@ -2188,6 +2194,15 @@ ctx.fillText("o o", q.x + j, q.y - 19 - chew);
 ctx.fillText("VVVV", q.x + j, q.y - 6 - chew);
 ctx.fillText("^^^^", q.x + j, q.y + 1);
 }
+}
+
+for (const q of s.runners) {
+if (q.got || Math.abs(q.x - cam.x - 240) > 270) continue;
+ctx.fillStyle = "#c8963c";
+ctx.fillText("_=_", q.x, q.y - 9);
+ctx.fillText("[$$]", q.x, q.y);
+ctx.fillStyle = "#f4e2b0";
+ctx.fillText(Math.floor(s.t * 8) % 2 ? "/  >" : " <\\ ", q.x, q.y + 8);
 }
 
     ctx.fillStyle = "#9ccc65";
@@ -2614,8 +2629,8 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
 
     if (s.won) {
       const top = p.y - cam.y < 240 ? 290 : 64;
-      const reds = s.foes.length + s.birds.length + s.wicks.length + s.fish.length + s.mimics.length;
-      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length + s.mimics.filter(q => q.out).length;
+      const all = [s.foes, s.birds, s.wicks, s.fish, s.mimics].flat();
+      const reds = all.length, down = all.filter(f => f.out).length;
       const clean = s.eaten === s.tins.length;
       ctx.fillStyle = "#141413";
       ctx.fillRect(36, top, 268, 118);
