@@ -1,5 +1,9 @@
 # What changed
 
+## Version 55, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of empty air. jump, horn, and rock appears. i write my own footing.
+
 ## Version 54, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: the reds i throw now hit your screen. wipe it yourself.
