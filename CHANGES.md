@@ -1,5 +1,9 @@
 # What changed
 
+## Version 37, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: there is gold in my steps now. ram it until it pays out. walls thud back.
+
 ## Version 36, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge over thin bubbles. land on one and it throws me. horns pop them.
