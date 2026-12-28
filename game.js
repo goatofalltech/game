@@ -458,34 +458,9 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const HINTS = { 5: [340, "wait for the wind. then jump."], 7: [250, "ice. charge, then jump."], 8: [220, "timber. jump, horns, jump."], 9: [190, "a bell. horn it."], 10: [220, "it walks. run with it, then jump."], 13: [180, "a stake. ram it. then run."], 14: [230, "a tin sled. get on. horn."] };
 
 
-const ledgeMap = (ctx, kit, cx, base, rise, wide, n, level, planted, u) => {
-  const half = i => wide - i * (wide - 12) / (n - 1);
-  const spot = i => i >= n ? { x: cx, y: base - n * rise - 3 } : { x: cx - half(i) * 0.4, y: base - i * rise - 7 };
-  ctx.font = "bold 10px monospace";
-  for (let i = 0; i < n; i++) {
-    const y = base - i * rise, h = half(i);
-    ctx.fillStyle = "#6d6a60";
-    ctx.fillText("/", cx - h - 5, y + 2);
-    ctx.fillText("\\", cx + h + 5, y + 2);
-    ctx.fillStyle = i < planted ? ROCKTOP[i] : i === level ? "#f4f0e4" : "#4a4842";
-    ctx.fillText("=".repeat(Math.max(2, Math.floor(h / 3))), cx, y);
-    if (i < planted) {
-      ctx.fillStyle = "#6ea8dc";
-      ctx.fillText("|>", cx + h * 0.6, y - 4);
-    }
-  }
-  ctx.fillStyle = "#c8963c";
-  ctx.fillText("*", cx, base - n * rise - 5);
-  const a = spot(level), b = spot(level + 1);
-  ctx.save();
-  ctx.translate(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - Math.sin(u * Math.PI) * 14);
-  kit.body(ctx, u > 0 && u < 1 ? "jump" : "up", 0.7);
-  ctx.restore();
-  ctx.font = "bold 12px monospace";
-};
 
-const TUFT = [",w,", " ' ", "\"\" \"", "_*_", "\\|/", "~>", ".:.", "'|'", " Y ", " d ", "o.o", "@ ,", "u u", " i ", "-o-"];
-const TUFTCOL = ["#8fa06a", "#a8786a", "#7fa890", "#f0ecff", "#a5c47a", "#a9bdd0", "#c98a5a", "#bfe6f2", "#a8a060", "#c0a0d8", "#b09a70", "#d0b890", "#b890a8", "#e0a060", "#b8b8a0"];
+
+
 
 
 const moon = (ctx, s) => {
@@ -762,23 +737,7 @@ for (const k of s.kegs) if (k.mode === 0 && near(k, 40, 30)) boom(kit, s, k);
 /* what i think when i arrive, one line for each ledge
 ====
 */
-const ARRIVE = [
-  "one day all of this is below me.",
-  "the sky is selling. i am not.",
-  "do not stay on what shakes.",
-  "the stone works. i supervise.",
-  "something green that carries. rare.",
-  "the wind has rules. i read them.",
-  "the coal is cold. for now.",
-  "stopping is for other goats.",
-  "where legs end, the head begins.",
-  "the rock changes sides. i do not.",
-  "the ground walks. i let it work for me.",
-  "the sea wants it back. no.",
-  "someone wears my moves. late.",
-  "there is no road. there will be.",
-  "a rail goes one way. mine."
-];
+
 
 const bubbleMap = () => {
   const g = blank(96);
@@ -809,9 +768,8 @@ GRASS.push([[25, 15]]);
 SKY.push("#232a3a");
 ROCKTOP.push("#e8f0fa");
 ROCKIN.push("#586080");
-TUFT.push("oOo");
-TUFTCOL.push("#a8d0e8");
-ARRIVE.push("they call it thin. i stand on it.");
+
+
 HINTS[15] = [150, "a bubble. jump onto it."];
 
 const ropeMap = () => {
@@ -843,15 +801,48 @@ GRASS.push([[27, 18]]);
 SKY.push("#2c2630");
 ROCKTOP.push("#f0e0c0");
 ROCKIN.push("#685c58");
-TUFT.push("~o~");
-TUFTCOL.push("#c9a06b");
-ARRIVE.push("they hang. i do not fall.");
+
+
 HINTS[16] = [200, "a rope. jump, then horns."];
+
+const breathMap = () => {
+  const g = blank(90);
+  const teeth = pit(g);
+  ground(g, 0, 11, 19);
+  teeth(12, 18);
+  ground(g, 19, 30, 14);
+  teeth(31, 40);
+  ground(g, 41, 52, 9);
+  teeth(53, 70);
+  ground(g, 71, 89, 9);
+  put(g, "^", [[77, 8]]);
+  put(g, "c", [[6,18],[7,18],[8,18],[15,15],[15,13],[22,13],[23,13],[37,11],[37,8],[44,8],[45,8],[57,8],[57,6],[62,7],[67,8],[67,6],[74,8],[80,7]]);
+  put(g, "b", [[26, 13], [48, 8]]);
+  put(g, "B", [[83, 8]]);
+  put(g, "v", [[62, 2]]);
+  put(g, "F", [[87, 8]]);
+  return done(g);
+};
+
+const DRAFTS = { 17: [[15, 270, 0], [37, 150, 1.2], [57, 150, 0.6], [67, 150, 2.3]] };
+const breath = (q, t) => (t + q.off) % 3.4;
+MAPS.push(breathMap());
+KEGS.push([]);
+WICKS.push([]);
+FISH.push([]);
+SNIPERS.push([]);
+GRASS.push([[28, 13]]);
+SKY.push("#33262a");
+ROCKTOP.push("#f4d8c4");
+ROCKIN.push("#70545a");
+
+
+HINTS[17] = [200, "warm air. jump into it."];
 
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }, { name: "the long ropes" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }, { name: "the long ropes" }, { name: "the breathing cracks" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -910,6 +901,7 @@ const game = {
     s.swing = -1;
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
     s.mimics = (TRAPS[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1] * T + 14, mode: 0, t: 0, dir: -1, out: false, vx: 0, vy: 0 }));
+    s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
     this.s = s;
   },
 
@@ -1201,6 +1193,24 @@ kit.beep(150, 90);
     }
 
     if (gustOn(s.level, s.t) && !gustOn(s.level, s.t - dt)) kit.beep(260, 220);
+
+    for (const q of s.drafts) {
+      const c = breath(q, s.t);
+      if (c < breath(q, s.t - dt) && Math.abs(q.x - p.x) < 300) kit.beep(147, 220);
+      if (Math.abs(p.x - q.x) > 36 || p.y < q.top || s.dive || s.hang > 0) continue;
+      s.airUsed = false;
+      s.jumping = false;
+      if (!q.paid) {
+        q.paid = true;
+        s.score += 15;
+        say(s, "up. as expected.");
+        kit.beep(392, 80);
+        kit.beep(587, 130);
+      }
+      if (s.charge > 0) continue;
+      p.vy = c < 2.4 ? Math.max(-250, p.vy - 2300 * dt) : Math.min(60, p.vy);
+      if (Math.floor(s.t * 10) !== Math.floor((s.t - dt) * 10)) burst(kit, s, p.x, p.y + 16, 2, "'", "#f4d8c4", 90);
+    }
 
     const hint = HINTS[s.level];
     if (hint && !s.hinted && p.x > hint[0]) {
@@ -1984,10 +1994,7 @@ ctx.fillStyle = ROCKTOP[s.level];
 ctx.fillText("===", x, y - 7);
 ctx.fillStyle = ROCKIN[s.level];
 ctx.fillText("%#%", x, y + 5);
-if ((c * 13 + r) % 5 === 0) {
-ctx.fillStyle = TUFTCOL[s.level];
-ctx.fillText(TUFT[s.level], x, y - 15);
-}
+
 } else {
 ctx.fillStyle = ROCKIN[s.level];
 ctx.fillText((c * 7 + r * 3) % 5 === 0 ? "# ." : " . ", x, y - 5);
@@ -2054,6 +2061,25 @@ ctx.fillText(onRail && r === 16 ? "vvv" : "^^^", x, y + 6);
     }
 
 
+
+    ctx.fillStyle = "#c8963c";
+    ctx.font = "bold 12px monospace";
+    for (const q of s.drafts) {
+      if (Math.abs(q.x - cam.x - 240) > 290) continue;
+      const c = breath(q, s.t);
+      const blow = c < 2.4;
+      const fading = blow && c > 1.8 && Math.floor(s.t * 10) % 2 === 0;
+      const high = 530 - q.top;
+      ctx.fillStyle = blow && !fading ? "#e8c0a0" : "#6e5650";
+      for (let i = 0; i < 26; i++) {
+        const u = (s.t * (blow ? 0.7 : 0.15) + i * 0.618) % 1;
+        const x = q.x + (i * 23) % 60 - 30 + Math.sin(s.t * 5 + i) * 3;
+        ctx.fillText(blow ? (i % 3 ? "^" : "|") : "'", x, 530 - u * high);
+      }
+      ctx.fillText(blow ? "~ ~ ~" : ". . .", q.x, q.top - 8);
+      ctx.fillStyle = "#e8a050";
+      ctx.fillText("\\_/V\\_/", q.x, 524);
+    }
 
     ctx.fillStyle = "#c8963c";
     for (const q of s.bells) {
@@ -2570,11 +2596,10 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
       ctx.globalAlpha = clamp((2.8 - s.t) / 0.5, 0, 1);
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
       ctx.fillStyle = "#141413";
-      ctx.fillRect(84, 66, 312, 224);
-      ledgeMap(ctx, this.kit, 240, 260, 6.1, 84, this.levels.length, s.level, s.level, 0);
+      ctx.fillRect(84, 66, 312, 114);
       const left = this.levels.length - s.level;
       ctx.fillStyle = "#8f8b7c";
-      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 278);
+      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 162);
       ctx.fillStyle = "#6ea8dc";
       ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
       ctx.fillText("ledge " + (s.level + 1), 240, 92);
@@ -2582,8 +2607,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
       ctx.fillStyle = "#e8e4d8";
       ctx.fillText(this.levels[s.level].name, 240, 114);
       ctx.font = "bold 12px monospace";
-      ctx.fillStyle = "#c8963c";
-      ctx.fillText("> " + ARRIVE[s.level], 240, 138);
+
       ctx.globalAlpha = 1;
     }
 
@@ -2594,9 +2618,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
       const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length + s.mimics.filter(q => q.out).length;
       const clean = s.eaten === s.tins.length;
       ctx.fillStyle = "#141413";
-      ctx.fillRect(36, top, 408, 118);
-      const hop = clamp((s.t - s.wonAt - 0.8) / 0.7, 0, 1);
-      ledgeMap(ctx, this.kit, 370, top + 108, 6, 58, this.levels.length, s.level, s.winT > 0.2 ? s.level + 1 : s.level, hop);
+      ctx.fillRect(36, top, 268, 118);
       ctx.fillStyle = "#6ea8dc";
       ctx.fillText("========== ledge taken ==========", 170, top + 12);
       ctx.fillStyle = "#c8963c";
@@ -2619,25 +2641,7 @@ if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as int
 
   over(level, progress) {
     if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
-return [
-"Your horns are not decoration.",
-"Do not stand under red.",
-"It shook. Do not stay.",
-"Hit the stone. Let it work.",
-"The green candle does not catch.",
-"Wait for the wind. Then jump.",
-"Ram the coal.",
-"Ice keeps your speed. Turn early.",
-"Jump, ram, jump.",
-"Look down before you ring.",
-"Run with the scree. Jump late.",
-"Do not stop. Horn the drains.",
-"Keep moving, or turn and horn.",
-"Ram the stake. Then run.",
-"Horn the sled. Jump the low thorns. Sit under the high.",
-    "Jump onto the bubble. Walking off is not a plan.",
-    "Jump, then horns to catch the rope. Jump to let go."
-][level];
+return level === 17 ? "Jump into the warm air. Wait to rise, then cross." : "Your horns are not decoration.";
   }
 };
 return game;
