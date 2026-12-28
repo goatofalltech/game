@@ -1,5 +1,9 @@
 # What changed
 
+## Version 44, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a golden tin grew legs and ran. horn it down. nothing leaves my mountain.
+
 ## Version 43, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge where the mountain breathes. jump into its breath and rise.
