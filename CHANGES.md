@@ -1,5 +1,9 @@
 # What changed
 
+## Version 50, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of moon stones. horn one and i fall up. the ceiling was always mine.
+
 ## Version 49, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: clouds sink below me, stars come out, my hooves click now. stand still and see.
