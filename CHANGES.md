@@ -1,5 +1,9 @@
 # What changed
 
+## Version 36, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge over thin bubbles. land on one and it throws me. horns pop them.
+
 ## Version 35, 2026-12-27
 
 **GOAT TAKES THE MOUNTAIN**: the moon fills and the clouds sink as i climb. my hooves are heard now.
