@@ -14,6 +14,10 @@ const fill = (g, x0, x1, r0, r1, ch) => {
 const ground = (g, x0, x1, top) => fill(g, x0, x1, top, ROWS - 1, "#");
 const put = (g, ch, list) => { for (const p of list) g[p[1]][p[0]] = ch; };
 const done = g => g.map(r => r.join(""));
+const pit = g => (x0, x1) => {
+  ground(g, x0, x1, 23);
+  fill(g, x0, x1, 22, 22, "^");
+};
 
 const footMap = () => {
   const g = blank(76);
@@ -199,10 +203,7 @@ const woodMap = () => {
 
 const bellMap = () => {
   const g = blank(108);
-  const teeth = (x0, x1) => {
-    ground(g, x0, x1, 23);
-    fill(g, x0, x1, 22, 22, "^");
-  };
+  const teeth = pit(g);
   ground(g, 0, 17, 19);
   teeth(18, 27);
   fill(g, 18, 27, 19, 19, "Z");
@@ -237,10 +238,7 @@ const screeMap = () => {
     ground(g, x0, x1, top);
     fill(g, x0, x1, top, top, ch);
   };
-  const teeth = (x0, x1) => {
-    ground(g, x0, x1, 23);
-    fill(g, x0, x1, 22, 22, "^");
-  };
+  const teeth = pit(g);
   ground(g, 0, 11, 19);
   belt(12, 22, 19, ">");
   teeth(23, 28);
@@ -358,11 +356,11 @@ const FISH = [[[54, 17]], [[48, 17], [74, 18]], [[88, 14]], [[82, 17]], [], [], 
 
 const fishClock = (f, t) => (t + f.off) % 3.2;
 
-const RATS = [[[37, 19]], [[81, 19]], [[65, 15]], [[54, 19]], [[71, 13]], [[65, 18]], [[57, 16]], [[85, 15]], [[23, 13]], [[76, 13]], [[31, 19]], [], [[64, 17]], [], []];
+
 
 const SNIPERS = [[[47, 19]], [[57, 17]], [], [[57, 19]], [], [], [], [[49, 18]], [], [], [], [], [[65, 17]], [], []];
 
-const HENS = [[[9, 19]], [[10, 19]], [[8, 19]], [[12, 19]], [[11, 19]], [], [[7, 19]], [[9, 19]], [], [], [], [], [], [], []];
+
 
 
 const echoMap = () => {
@@ -390,10 +388,7 @@ const LATE = 96;
 
 const stakeMap = () => {
   const g = blank(100);
-  const teeth = (x0, x1) => {
-    ground(g, x0, x1, 23);
-    fill(g, x0, x1, 22, 22, "^");
-  };
+  const teeth = pit(g);
   ground(g, 0, 13, 19);
   teeth(14, 26);
   ground(g, 27, 40, 19);
@@ -416,10 +411,7 @@ const BURN_WAIT = 1.6, BURN = 105;
 
 const railMap = () => {
   const g = blank(102);
-  const teeth = (x0, x1) => {
-    ground(g, x0, x1, 23);
-    fill(g, x0, x1, 22, 22, "^");
-  };
+  const teeth = pit(g);
   ground(g, 0, 11, 19);
   teeth(12, 27);
   ground(g, 28, 37, 19);
@@ -617,10 +609,7 @@ const die = (kit, s) => {
   s.deadAt = s.t;
   s.shake = 0.35;
   say(s, ["i meant to lie down.", "noted. with contempt.", "that did not happen."][s.level % 3]);
-  if (s.fly) {
-    s.fly = false;
-    burst(kit, s, s.p.x, s.p.y - 20, 14, "'", "#e8e4d8", 200);
-  }
+
   burst(kit, s, s.p.x, s.p.y, 22, "*", "#d9584a", 320);
   kit.beep(110, 260);
 };
@@ -687,7 +676,7 @@ const ring = (kit, s, q) => {
 
 
 
-// a sniper bot aims for a moment, then fires along its row
+
 const shoot = (kit, s, f, p, dt) => {
 const dx = Math.abs(f.x - p.x);
 f.t -= dt;
@@ -808,10 +797,7 @@ const ARRIVE = [
 
 const bubbleMap = () => {
   const g = blank(96);
-  const teeth = (x0, x1) => {
-    ground(g, x0, x1, 23);
-    fill(g, x0, x1, 22, 22, "^");
-  };
+  const teeth = pit(g);
   ground(g, 0, 12, 19);
   teeth(13, 20);
   ground(g, 21, 32, 16);
@@ -827,15 +813,13 @@ const bubbleMap = () => {
   put(g, "F", [[93, 8]]);
   return done(g);
 };
-// a bubble: its column, and the height of its skin
+
 const BUBBLES = { 15: [[17, 456], [36, 384], [42, 384], [56, 312], [72, 264], [77, 264]] };
 MAPS.push(bubbleMap());
 KEGS.push([]);
 WICKS.push([]);
 FISH.push([]);
-RATS.push([]);
 SNIPERS.push([]);
-HENS.push([]);
 GRASS.push([[25, 15]]);
 SKY.push("#232a3a");
 ROCKTOP.push("#e8f0fa");
@@ -845,10 +829,44 @@ TUFTCOL.push("#a8d0e8");
 ARRIVE.push("they call it thin. i stand on it.");
 HINTS[15] = [150, "a bubble. jump onto it."];
 
+const ropeMap = () => {
+  const g = blank(100);
+  const teeth = pit(g);
+  ground(g, 0, 11, 19);
+  teeth(12, 24);
+  ground(g, 25, 34, 19);
+  teeth(35, 58);
+  ground(g, 59, 64, 19);
+  ground(g, 65, 72, 17);
+  teeth(73, 87);
+  ground(g, 88, 99, 17);
+  put(g, "c", [[6,18],[7,18],[8,18],[14,15],[18,16],[22,14],[30,18],[40,16],[45,13],[50,16],[55,14],[62,18],[80,14],[85,12],[92,16]]);
+  put(g, "b", [[32, 18], [69, 16], [93, 16]]);
+  put(g, "v", [[62, 9]]);
+  put(g, "F", [[97, 16]]);
+  return done(g);
+};
+
+const ROPES = { 16: [[17, 9, 170, 0], [40, 9, 170, 1], [50, 9, 170, 3], [80, 7, 170, 2]] };
+const swingAt = (s, q) => 0.6 * Math.sin(s.t * 2.4 + q.off);
+MAPS.push(ropeMap());
+KEGS.push([]);
+WICKS.push([]);
+FISH.push([]);
+SNIPERS.push([]);
+GRASS.push([[27, 18]]);
+SKY.push("#2c2630");
+ROCKTOP.push("#f0e0c0");
+ROCKIN.push("#685c58");
+TUFT.push("~o~");
+TUFTCOL.push("#c9a06b");
+ARRIVE.push("they hang. i do not fall.");
+HINTS[16] = [200, "a rope. jump, then horns."];
+
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }],
+  levels: [{ name: "the foot" }, { name: "the red rain" }, { name: "the rotten ledges" }, { name: "the loose stone" }, { name: "the green candle" }, { name: "the high wind" }, { name: "the coal night" }, { name: "the black ice" }, { name: "the old timber" }, { name: "the flipping bells" }, { name: "the walking scree" }, { name: "the red tide" }, { name: "the late echo" }, { name: "the burning bridges" }, { name: "the tin rail" }, { name: "the thin bubbles" }, { name: "the long ropes" }],
 
   start(kit, level) {
     this.kit = kit;
@@ -870,15 +888,14 @@ const game = {
       planks: {},
       stakes: (BRIDGES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, c0: a[2], c1: a[3], row: a[4], lit: -1, paid: false })),
       slick: false, glide: false, hang: 0, grip: 1, carry: 0,
-      fly: false, flaps: false, flutter: 0, henHint: false,
+
       sled: -1,
 
       sleds: (SLEDS[level] || []).map(a => ({ x: a[0] * T, x0: a[0] * T, x1: (a[1] + 1) * T - 96, y: a[2] * T, v: 0, speed: a[3] })),
       slugs: [],
-      ratHint: false,
-      rats: RATS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: -1, out: false, vx: 0, vy: 0, loot: [], moving: false })),
+
       trail: [], echo: { awake: false, live: false, off: 0, x: 0, y: 0, dir: 1, ground: 1, paid: false },
-      hens: HENS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T - 9, dir: 1, got: false, run: false })),
+
       wicks: WICKS[level].map(a => ({ x: a[0] * T + 12, floor: a[1] * T, y: a[1] * T - 84, out: false, vy: 0 })),
       kegs: KEGS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 13, hx: a[0] * T + 12, hy: a[1] * T + 13, vx: 0, vy: 0, mode: 0, t: 0 })),
       grass: GRASS[level].map(a => ({ x: a[0] * T + 12, y: a[1] * T + 12, got: false })),
@@ -905,6 +922,8 @@ const game = {
     }
     for (const a of SNIPERS[level]) s.foes.push({ x: a[0] * T + 12, y: a[1] * T - 11, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: 0, turn: 0, ding: 0, bot: 1, t: 1 });
     s.bubbles = (BUBBLES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1], t: 0, used: false }));
+    s.swing = -1;
+    s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
     this.s = s;
   },
 
@@ -933,13 +952,7 @@ const game = {
       s.raise = Math.min(1, s.raise + dt * 1.8);
       if (s.winT < 1.2) s.winT += dt;
     }
-    for (const q of s.rats) {
-      if (q.out && q.y < 700) {
-        q.vy += 900 * dt;
-        q.x += q.vx * dt;
-        q.y += q.vy * dt;
-      }
-    }
+
     for (const f of s.fish) {
       if (f.out && f.y < 700) {
         f.vy += 900 * dt;
@@ -1066,17 +1079,7 @@ const game = {
     }
 
 
-    if (s.fly && s.flaps && s.buffer > 0 && s.coyote <= 0 && !s.ground && s.charge <= 0 && s.hang <= 0 &&
-        (p.vy <= 0 || !solid(s, Math.floor(p.x / T), Math.floor((p.y + 45) / T)))) {
-      p.vy = -310;
-      s.jumping = true;
-      s.flaps = false;
-      s.buffer = 0;
-      burst(kit, s, p.x, p.y - 18, 8, "'", "#e8e4d8", 150);
-      say(s, "fly, baby.");
-      kit.beep(600, 40);
-      kit.beep(900, 60);
-    }
+
 
     for (const q of s.bells) q.cool = Math.max(0, q.cool - dt);
     s.planks = {};
@@ -1196,15 +1199,7 @@ kit.beep(150, 90);
       p.vx += clamp(target - p.vx, -acc, acc);
       p.vy = Math.min(520, p.vy + 1050 * dt);
       if (s.jumping && !input.hold && p.vy < -160) p.vy = -160;
-      if (s.fly && !s.ground && input.hold && p.vy > 80 && s.flutter > 0) {
-        p.vy = 80;
-        const beat = Math.floor(s.flutter * 7);
-        s.flutter -= dt;
-        if (Math.floor(s.flutter * 7) !== beat) {
-          burst(kit, s, p.x, p.y - 20, 1, "'", "#e8e4d8", 80);
-          kit.beep(250, 25);
-        }
-      }
+
     }
 
     if (gustOn(s.level, s.t) && !gustOn(s.level, s.t - dt)) kit.beep(260, 220);
@@ -1308,8 +1303,6 @@ kit.beep(900, 90);
     if (s.ground) {
       s.airUsed = false;
       s.glide = false;
-      s.flaps = true;
-      s.flutter = 1.1;
       s.slick = tileAt(s, c0, under) === "I" || tileAt(s, c1, under) === "I";
       const left = tileAt(s, c0, under), right = tileAt(s, c1, under);
       s.carry = left === ">" || right === ">" ? 90 : left === "<" || right === "<" ? -90 : 0;
@@ -1344,6 +1337,54 @@ kit.beep(900, 90);
       for (const c of [c0, c1]) {
         const k = c + "," + under;
         if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.6;
+      }
+    }
+
+    for (let i = 0; i < s.ropes.length; i++) {
+      const q = s.ropes[i];
+      q.cool = Math.max(0, q.cool - dt);
+      const a = swingAt(s, q);
+      if (s.swing === i) {
+        if (s.buffer > 0) {
+          s.swing = -1;
+          q.cool = 0.5;
+          s.buffer = 0;
+          p.dir = move < 0 ? -1 : 1;
+          p.vx = p.dir * 270;
+          p.vy = -400;
+          s.glide = true;
+          s.jumping = false;
+          s.airUsed = false;
+          s.cool = 0;
+          burst(kit, s, p.x, p.y, 8, "~", "#c9a06b", 160);
+          kit.beep(640, 70);
+        } else {
+          q.grip = Math.min(q.len, q.grip + 220 * dt);
+          p.x = q.x + Math.sin(a) * q.grip;
+          p.y = q.y + Math.cos(a) * q.grip;
+          p.vx = 0;
+          p.vy = 0;
+          s.ground = false;
+          s.jumping = false;
+          s.dive = false;
+          s.charge = 0;
+          s.coyote = 0;
+          if (Math.floor((s.t * 2.4 + q.off) / Math.PI + 0.5) !== Math.floor(((s.t - dt) * 2.4 + q.off) / Math.PI + 0.5)) kit.beep(95, 60);
+        }
+      } else if (s.swing < 0 && q.cool <= 0 && s.charge > 0) {
+        const dy = p.y - q.y;
+        if (dy > 40 && dy < Math.cos(a) * q.len + 24 && Math.abs(p.x - q.x - Math.tan(a) * dy) < 24) {
+          s.swing = i;
+          q.grip = Math.min(q.len, dy);
+          if (!q.paid) { q.paid = true; s.score += 20; }
+          s.charge = 0;
+          s.shake = Math.max(s.shake, 0.12);
+          s.stop = 0.05;
+          burst(kit, s, p.x, p.y - 10, 10, "'", "#e6c08a", 180);
+          say(s, "mine. jump lets go.");
+          kit.beep(210, 60);
+          kit.beep(420, 80);
+        }
       }
     }
 
@@ -1799,33 +1840,7 @@ hurt(kit, s);
 }
 
 
-for (const h of s.hens) {
-if (h.got) continue;
-const dx = Math.abs(h.x - p.x), dy = Math.abs(h.y - p.y);
-h.run = dx < 80 && dy < 50;
-if (h.run) {
-h.dir = h.x > p.x ? 1 : -1;
-const ahead = Math.floor((h.x + h.dir * 12) / T), row = Math.floor(h.y / T);
-if (!solid(s, ahead, row) && solid(s, ahead, row + 1)) h.x += h.dir * 70 * dt;
-}
-if (!s.henHint && dx < 110 && dy < 60) {
-s.henHint = true;
-say(s, "a chicken. use your horns.");
-kit.beep(700, 40);
-}
-if (s.charge > 0 && dx < 30 && dy < 30) {
-h.got = true;
-s.fly = true;
-s.flaps = true;
-s.flutter = 1.1;
-s.score += 15;
-s.shake = Math.max(s.shake, 0.12);
-burst(kit, s, h.x, h.y, 16, "'", "#e8e4d8", 220);
-say(s, "mine now. jump twice.");
-kit.beep(760, 50);
-kit.beep(520, 90);
-}
-}
+
 
 for (const b of s.slugs) {
 b.t -= dt;
@@ -1876,63 +1891,7 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       }
     }
 
-for (const q of s.rats) {
-if (q.out) continue;
-const dx = Math.abs(q.x - p.x), dy = q.y - p.y;
-if (dx > 340) continue;
-const flee = dx < 90 && Math.abs(dy) < 60;
-let goal = null;
-for (const t of s.tins) {
-if (t.got || t.held || Math.abs(t.y - q.y) > 14 || Math.abs(t.x - q.x) > 130) continue;
-if (!goal || Math.abs(t.x - q.x) < Math.abs(goal.x - q.x)) goal = t;
-}
-q.moving = false;
-if (flee || goal) {
-q.dir = (flee ? q.x > p.x : goal.x > q.x) ? 1 : -1;
-const ahead = Math.floor((q.x + q.dir * 12) / T), row = Math.floor(q.y / T);
-if (!solid(s, ahead, row) && solid(s, ahead, row + 1) && tileAt(s, ahead, row) !== "^") {
-q.x += q.dir * (flee ? 105 : 60) * dt;
-q.moving = true;
-}
-}
-for (let i = 0; i < s.tins.length; i++) {
-const t = s.tins[i];
-if (t.got || t.held || Math.abs(t.x - q.x) > 10 || Math.abs(t.y - q.y) > 14) continue;
-t.held = true;
-q.loot.push(i);
-kit.beep(1100, 30);
-kit.beep(700, 50);
-if (!s.ratHint) {
-s.ratHint = true;
-say(s, "a thief. that tin was mine.");
-}
-}
-const horned = (s.charge > 0 || s.dive) && dx < 30 && Math.abs(dy) < 30;
-const shaken = s.slamT > 0 && Math.abs(q.x - s.slamX) < 56 && Math.abs(dy) < 24;
-const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 30;
-if (horned || shaken || stomped) {
-q.out = true;
-q.vx = p.dir * 220;
-q.vy = -320;
-if (stomped && !horned) {
-p.vy = -330;
-s.jumping = false;
-s.airUsed = false;
-}
-s.score += 25;
-s.shake = Math.max(s.shake, 0.22);
-s.stop = 0.08;
-burst(kit, s, q.x, q.y, 10 + q.loot.length * 6, "$", "#c8963c", 300);
-say(s, q.loot.length ? "all of it. back." : "thief.");
-kit.beep(1500, 50);
-kit.beep(200, 110);
-for (const i of q.loot) {
-s.tins[i].held = false;
-gulp(kit, s, s.tins[i]);
-}
-q.loot = [];
-}
-}
+
 
     for (const t of s.tins) {
       if (t.got || t.held || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
@@ -2135,30 +2094,11 @@ ctx.fillText("' '", x + j, y + 2);
       ctx.fillText("|$|", t.x, t.y + 4 + bob);
     }
 
-    for (const h of s.hens) {
-      if (h.got || Math.abs(h.x - cam.x - 240) > 260) continue;
-      const peck = !h.run && Math.floor(s.t * 2) % 3 === 0 ? 4 : 0;
-      const hop = h.run ? Math.abs(Math.sin(s.t * 18)) * 4 : 0;
-      ctx.fillStyle = "#c8963c";
-      ctx.fillText("w", h.x + h.dir * 5, h.y - 12 + peck - hop);
-      ctx.fillText(Math.floor(s.t * 10) % 2 && h.run ? "/ \\" : "' '", h.x, h.y + 8);
-      ctx.fillStyle = "#f4f0e4";
-      ctx.fillText(h.dir > 0 ? "  o>" : "<o  ", h.x, h.y - 5 + peck - hop);
-      ctx.fillText(h.dir > 0 ? "=##)" : "(##=", h.x, h.y + 2 - hop);
-    }
 
 
 
-    for (const q of s.rats) {
-      if (q.y > 690 || Math.abs(q.x - cam.x - 240) > 270) continue;
-      const run = q.moving && Math.floor(s.t * 12) % 2;
-      ctx.fillStyle = "#b9a8c4";
-      ctx.fillText(q.dir > 0 ? "  ^ " : " ^  ", q.x, q.y - 7);
-      ctx.fillText(q.out ? "~(xx)>" : q.dir > 0 ? "~(&&)o>" : "<o(&&)~", q.x, q.y);
-      ctx.fillText(run ? "/ /" : "\" \"", q.x, q.y + 8);
-      ctx.fillStyle = "#c8963c";
-      for (let i = 0; i < q.loot.length; i++) ctx.fillText("|$|", q.x - q.dir * 4, q.y - 15 - i * 9);
-    }
+
+
 
     ctx.fillStyle = "#9ccc65";
     for (const g of s.grass) {
@@ -2183,6 +2123,19 @@ ctx.fillText("' '", x + j, y + 2);
       ctx.fillStyle = "#8cc8e0";
       ctx.fillText("( °   )", b.x + wob, b.y + 12);
       ctx.fillText("'-...-'", b.x, b.y + 21);
+    }
+
+    ctx.font = "bold 12px monospace";
+    for (let i = 0; i < s.ropes.length; i++) {
+      const q = s.ropes[i];
+      if (Math.abs(q.x - cam.x - 240) > 360) continue;
+      const a = swingAt(s, q);
+      ctx.fillStyle = "#e8e4d8";
+      ctx.fillText("=[@]=", q.x, q.y);
+      ctx.fillStyle = "#c9a06b";
+      for (let d = 12; d < q.len - 6; d += 11) ctx.fillText(d % 2 ? "$" : "8", q.x + Math.sin(a) * d, q.y + Math.cos(a) * d);
+      ctx.fillStyle = s.swing !== i && Math.floor(s.t * 4) % 2 === 0 ? "#f4f0e4" : "#c9a06b";
+      ctx.fillText("(@)", q.x + Math.sin(a) * q.len, q.y + Math.cos(a) * q.len);
     }
 
     ctx.fillStyle = "#6ea8dc";
@@ -2378,7 +2331,7 @@ else if (dark(f.x, f.y) > 0.5) ctx.fillText("o", f.x, f.y);
 }
 ctx.fillStyle = "#c8963c";
 for (const t of s.tins) if (!t.got && !t.held && seen(t) && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
-for (const q of s.rats) if (!q.out && seen(q)) ctx.fillText(q.loot.length ? "o $" : "o", q.x + q.dir * 6, q.y);
+
 for (const q of s.pans) {
 if (!near(q)) continue;
 const flick = Math.floor(s.t * 10 + q.x) % 2;
@@ -2457,16 +2410,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
         ctx.fillText("*", p.x + Math.cos(a) * 18, p.y - 22 + toss + Math.sin(a) * 5);
       }
     }
-    if (s.fly) {
-      const x = p.x + p.dir * 5, y = p.y - 22 + s.squash * 20;
-      const up = !s.ground && Math.floor(s.t * 14) % 2 === 0;
-      ctx.font = "bold 12px monospace";
-      ctx.fillStyle = "#c8963c";
-      ctx.fillText("w", x + p.dir * 5, y - 12);
-      ctx.fillStyle = "#f4f0e4";
-      ctx.fillText(p.dir > 0 ? "  o>" : "<o  ", x, y - 5);
-      ctx.fillText(s.ground ? "(##)" : up ? "\\(#)/" : "/(#)\\", x, y + 3);
-    }
+
     if (s.shield) {
       ctx.font = "bold 12px monospace";
       ctx.fillStyle = "#9ccc65";
@@ -2507,7 +2451,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     }
     if (s.wordT > 0) {
       ctx.fillStyle = "#e8e4d8";
-      ctx.fillText(s.words, clamp(p.x, cam.x + 90, cam.x + 390), p.y - (s.fly ? 50 : 34));
+      ctx.fillText(s.words, clamp(p.x, cam.x + 90, cam.x + 390), p.y - 34);
     }
     ctx.restore();
 
@@ -2527,11 +2471,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
       ctx.fillStyle = "#9ccc65";
       ctx.fillText("\\|/ grass", 240, 12);
     }
-    if (s.fly) {
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#f4f0e4";
-      ctx.fillText("chicken: jump again, hold", 240, 32);
-    }
+
     if (s.level === 11) {
       const rows = Math.max(0, Math.floor((s.tide - p.y - 15) / T));
       ctx.textAlign = "center";
@@ -2564,7 +2504,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
       ctx.fillStyle = "#141413";
       ctx.fillRect(84, 66, 312, 224);
-      ledgeMap(ctx, this.kit, 240, 260, 6.5, 84, this.levels.length, s.level, s.level, 0);
+      ledgeMap(ctx, this.kit, 240, 260, 6.1, 84, this.levels.length, s.level, s.level, 0);
       const left = this.levels.length - s.level;
       ctx.fillStyle = "#8f8b7c";
       ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 278);
@@ -2628,7 +2568,8 @@ return [
 "Keep moving, or turn and horn.",
 "Ram the stake. Then run.",
 "Horn the sled. Jump the low thorns. Sit under the high.",
-    "Jump onto the bubble. Walking off is not a plan."
+    "Jump onto the bubble. Walking off is not a plan.",
+    "Jump, then horns to catch the rope. Jump to let go."
 ][level];
   }
 };
