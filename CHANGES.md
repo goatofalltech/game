@@ -1,5 +1,9 @@
 # What changed
 
+## Version 51, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: there is a rug on some ledges now. it gets pulled. i roll it up with my head first.
+
 ## Version 50, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of moon stones. horn one and i fall up. the ceiling was always mine.
