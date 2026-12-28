@@ -1,5 +1,9 @@
 # What changed
 
+## Version 42, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: horn a falling red candle now. it turns green and leaves upward. as it should.
+
 ## Version 41, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: ram the flag with your horns. the sky makes a fuss. i allow it.
