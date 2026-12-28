@@ -879,7 +879,7 @@ const game = {
       p: { x: 60, y: 19 * T - 15, vx: 0, vy: 0, dir: 1 },
       ground: true, coyote: 0, buffer: 0, jumping: false,
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
-      words: "", wordT: 0, gone: {}, crumb: {}, bits: [],
+      words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0,
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
@@ -961,6 +961,16 @@ const game = {
         kit.beep(1480, 140);
       }
       s.raise = Math.min(1, s.raise + dt * 1.8);
+      if (p.y < s.fy - 3) p.y = Math.min(s.fy - 3, p.y + 420 * dt);
+      if (p.y >= s.fy - 3) s.ground = true;
+      for (let i = 0; i < s.kids; i++) {
+        const lands = 0.75 + i * 0.25;
+        if (since >= lands && since - dt < lands) {
+          kit.beep(620 + i * 110, 70);
+          burst(kit, s, s.fx - 40 - i * 30, s.fy + 10, 5, ".", "#e8e4d8", 100);
+        }
+      }
+      for (const b of s.bits) if (s.stop <= 0 && b.t <= 0) b.t = 0;
       if (s.winT < 1.2) s.winT += dt;
 
     }
@@ -1981,6 +1991,8 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.score += 100;
       p.vx = 0;
       s.rammed = s.charge > 0 || s.dive;
+      const reds = [s.foes, s.birds, s.wicks, s.fish, s.mimics].flat();
+      s.kids = 1 + (s.eaten === s.tins.length ? 1 : 0) + (reds.every(f => f.out) ? 1 : 0);
       s.charge = 0;
       s.dive = false;
       say(s, "i am here.");
@@ -2546,6 +2558,23 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     ctx.scale(p.dir < 0 ? -1 - low : 1 + low, 1 - low);
     kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
+    if (s.won) {
+      const since = s.t - s.wonAt;
+      ctx.font = "bold 10px monospace";
+      for (let i = 0; i < s.kids; i++) {
+        const u = clamp((since - 0.15 - i * 0.25) / 0.6, 0, 1);
+        if (u <= 0) continue;
+        const x = s.fx - 40 - i * 30 - (1 - u) * 130;
+        const hop = u < 1 ? Math.abs(Math.sin(u * Math.PI * 2)) * 24 : Math.abs(Math.sin(since * 6 + i * 1.3)) * 4;
+        const y = s.fy + 3 - hop;
+        ctx.save();
+        ctx.translate(x, y);
+        kit.body(ctx, u < 1 ? "jump" : "up", 1);
+        ctx.restore();
+        ctx.fillStyle = "#6ea8dc";
+        if (u >= 1) ctx.fillText("no." + (i + 1), x, y - 17 - (i % 2) * 10);
+      }
+    }
     ctx.font = "bold 12px monospace";
 
 
@@ -2671,7 +2700,7 @@ ctx.globalAlpha = 1;
 
 
     if (s.won) {
-      const top = p.y - cam.y < 240 ? 290 : 64;
+      const top = s.fy - 3 - clamp(s.fy - 303, 0, ROWS * T - 480) < 240 ? 290 : 64;
       const all = [s.foes, s.birds, s.wicks, s.fish, s.mimics].flat();
       const reds = all.length, down = all.filter(f => f.out).length;
       const clean = s.eaten === s.tins.length;
