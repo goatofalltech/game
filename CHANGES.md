@@ -1,5 +1,9 @@
 # What changed
 
+## Version 40, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: some tins have teeth now. they wait among the real ones. i horn them first.
+
 ## Version 39, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of swinging ropes. horn one to hang on. jump to let go and fly.
