@@ -348,7 +348,7 @@ const wickHigh = c => c < 1.7 ? 84 : c < 2 ? 84 - 66 * (c - 1.7) / 0.3 : c < 2.6
 <<<<
       ctx.fillStyle = "#c8963c";
       for (const t of s.tins) {
-        if (!t.got && Math.abs(t.x - cam.x - 240) < 260 && dark(t.x, t.y) > 0.5 && Math.sin(s.t * 3 + t.x) > 0) ctx.fillText("$", t.x, t.y);
+
 ====
 
 */
@@ -412,6 +412,7 @@ const stakeMap = () => {
 const BRIDGES = { 13: [[11, 18, 14, 26, 19], [38, 18, 41, 54, 19], [66, 16, 69, 82, 17]] };
 
 const BURN_WAIT = 1.6, BURN = 105;
+
 
 const railMap = () => {
   const g = blank(102);
@@ -871,6 +872,7 @@ const game = {
       slick: false, glide: false, hang: 0, grip: 1, carry: 0,
       fly: false, flaps: false, flutter: 0, henHint: false,
       sled: -1,
+
       sleds: (SLEDS[level] || []).map(a => ({ x: a[0] * T, x0: a[0] * T, x1: (a[1] + 1) * T - 96, y: a[2] * T, v: 0, speed: a[3] })),
       slugs: [],
       ratHint: false,
@@ -1537,6 +1539,7 @@ kit.beep(220, 40);
 } else f.turn = 0;
 } else {
 f.turn = 0;
+if (s.chainT > 0 && Math.abs(f.x - p.x) < 150) f.dir = p.x > f.x ? -1 : 1;
 const ahead = Math.floor((f.x + f.dir * 13) / T);
 const row = Math.floor(f.y / T);
 const under = tileAt(s, ahead, row + 1);
@@ -1794,6 +1797,7 @@ hurt(kit, s);
 }
 }
 }
+
 
 for (const h of s.hens) {
 if (h.got) continue;
@@ -2093,6 +2097,7 @@ ctx.fillText("' '", x + j, y + 2);
         } else if (flick) ctx.fillText("*", x0, floor - 8);
       }
     }
+
 
     for (let i = 0; i < s.sleds.length; i++) {
       const q = s.sleds[i];
