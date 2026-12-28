@@ -936,7 +936,7 @@ const game = {
       p: { x: 60, y: 19 * T - 15, vx: 0, vy: 0, dir: 1 },
       ground: true, coyote: 0, buffer: 0, jumping: false,
       charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
-      words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [],
+words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [], hungry: 0, nextCarrot: 1,
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
       stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
       ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
@@ -1219,28 +1219,28 @@ light(kit, s, q);
       turnOver(kit, s, q);
     }
 
-    for (const q of s.mirrors) {
-      q.cool = Math.max(0, q.cool - dt);
-      if (q.cool > 0 || s.charge <= 0) continue;
-      const atA = Math.abs(q.ax - p.x - p.dir * 15) < 20 && Math.abs(q.ay - p.y) < 26;
-      const atB = Math.abs(q.bx - p.x - p.dir * 15) < 20 && Math.abs(q.by - p.y) < 26;
-      if (!atA && !atB) continue;
-      burst(kit, s, p.x, p.y, 14, "/", "#e8f6ff", 260);
-      p.x = (atA ? q.bx : q.ax) + p.dir * 16;
-      p.y = (atA ? q.by : q.ay) - 3;
-      p.vx = p.dir * 90;
-      p.vy = 0;
-      s.charge = s.cool = s.coyote = 0;
-      s.airUsed = s.jumping = s.ground = s.dive = false;
-      q.cool = 0.6;
-      if (!q.used) { q.used = true; s.score += 15; }
-      s.shake = Math.max(s.shake, 0.18);
-      s.stop = 0.1;
-      burst(kit, s, p.x, p.y, 18, "*", "#bfe6f2", 280);
-      say(s, atA ? "i was expected." : "back. also me.");
-      kit.beep(1180, 70);
-      kit.beep(590, 140);
-    }
+for (const q of s.mirrors) {
+q.cool = Math.max(0, q.cool - dt);
+if (q.cool > 0 || s.charge <= 0) continue;
+const atA = Math.abs(q.ax - p.x - p.dir * 15) < 20 && Math.abs(q.ay - p.y) < 26;
+const atB = Math.abs(q.bx - p.x - p.dir * 15) < 20 && Math.abs(q.by - p.y) < 26;
+if (!atA && !atB) continue;
+burst(kit, s, p.x, p.y, 14, "/", "#e8f6ff", 260);
+p.x = (atA ? q.bx : q.ax) + p.dir * 16;
+p.y = (atA ? q.by : q.ay) - 3;
+p.vx = p.dir * 90;
+p.vy = 0;
+s.charge = s.cool = s.coyote = 0;
+s.airUsed = s.jumping = s.ground = s.dive = false;
+q.cool = 0.6;
+if (!q.used) { q.used = true; s.score += 15; }
+s.shake = Math.max(s.shake, 0.18);
+s.stop = 0.1;
+burst(kit, s, p.x, p.y, 18, "*", "#bfe6f2", 280);
+say(s, atA ? "i was expected." : "back. also me.");
+kit.beep(1180, 70);
+kit.beep(590, 140);
+}
 
     if (s.dive && (p.vy < 0 || s.hang > 0)) s.dive = false;
 
@@ -2017,6 +2017,8 @@ kit.beep(130, 110);
 }
 s.slugs = s.slugs.filter(b => b.t > 0);
 
+    s.hungry = Math.max(0, s.hungry - dt);
+
     const out = a => a.filter(f => f.out).length;
     const downed = out(s.foes) + out(s.birds) + out(s.wicks) + out(s.fish);
     s.chainT = Math.max(0, s.chainT - dt);
@@ -2024,6 +2026,13 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.chain = (s.chainT > 0 ? s.chain : 0) + downed - s.downed;
       s.downed = downed;
       s.chainT = 2;
+if (downed >= s.nextCarrot) {
+s.nextCarrot = downed + 3;
+s.hungry = 6;
+burst(kit, s, p.x, p.y - 6, 14, "v", "#e8a050", 220);
+say(s, "carrot. tins, come here.");
+kit.beep(990, 120);
+}
       s.cool = 0;
       s.airUsed = false;
       if (s.chain > 1) s.score += 15 * (s.chain - 1);
@@ -2032,6 +2041,14 @@ s.slugs = s.slugs.filter(b => b.t > 0);
 
 
     for (const t of s.tins) {
+      if (s.hungry > 0 && !t.got && !t.held) {
+        const far = Math.hypot(p.x - t.x, p.y - t.y);
+        if (far > 1 && far < 130) {
+          const go = Math.min(far, 360 * dt);
+          t.x += (p.x - t.x) / far * go;
+          t.y += (p.y - t.y) / far * go;
+        }
+      }
       if (t.got || t.held || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
       gulp(kit, s, t);
     }
@@ -2230,31 +2247,31 @@ ctx.fillText("\\_/V\\_/", q.x, 524);
     ctx.font = "bold 12px monospace";
 
 
-    for (const q of s.stakes) {
-      const x0 = q.c0 * T, n = q.c1 - q.c0 + 1, floor = q.row * T;
-      if (Math.abs(q.x - cam.x - 240) < 270) {
-        ctx.fillStyle = "#e4c088";
-        ctx.fillText(q.lit < 0 ? "(@)" : "-o-", q.x, q.y - 7);
-        ctx.fillText("|", q.x, q.y + 1);
-        ctx.fillText("_|_", q.x, q.y + 8);
-        if (q.lit < 0 && Math.floor(s.t * 3) % 2 === 0) {
-          ctx.fillStyle = "#f4f0e4";
-          ctx.fillText("v", q.x, q.y - 20);
-        }
-      }
-      if (q.lit < 0) {
-        ctx.fillStyle = "#5a4a3a";
-        for (let i = 0; i < n; i++) ctx.fillText("- -", x0 + i * T + 12, floor + 5);
-      } else {
-        const burnt = Math.max(0, q.lit - BURN_WAIT) * BURN;
-        const flick = Math.floor(s.t * 12) % 2;
-        ctx.fillStyle = "#d9584a";
-        if (burnt > 0) {
-          ctx.fillText(flick ? "^*^" : "*^*", x0 + burnt, floor - 6);
-          ctx.fillText(flick ? "%$%" : "$%$", x0 + burnt, floor + 4);
-        } else if (flick) ctx.fillText("*", x0, floor - 8);
-      }
-    }
+for (const q of s.stakes) {
+const x0 = q.c0 * T, n = q.c1 - q.c0 + 1, floor = q.row * T;
+if (Math.abs(q.x - cam.x - 240) < 270) {
+ctx.fillStyle = "#e4c088";
+ctx.fillText(q.lit < 0 ? "(@)" : "-o-", q.x, q.y - 7);
+ctx.fillText("|", q.x, q.y + 1);
+ctx.fillText("_|_", q.x, q.y + 8);
+if (q.lit < 0 && Math.floor(s.t * 3) % 2 === 0) {
+ctx.fillStyle = "#f4f0e4";
+ctx.fillText("v", q.x, q.y - 20);
+}
+}
+if (q.lit < 0) {
+ctx.fillStyle = "#5a4a3a";
+for (let i = 0; i < n; i++) ctx.fillText("- -", x0 + i * T + 12, floor + 5);
+} else {
+const burnt = Math.max(0, q.lit - BURN_WAIT) * BURN;
+const flick = Math.floor(s.t * 12) % 2;
+ctx.fillStyle = "#d9584a";
+if (burnt > 0) {
+ctx.fillText(flick ? "^*^" : "*^*", x0 + burnt, floor - 6);
+ctx.fillText(flick ? "%$%" : "$%$", x0 + burnt, floor + 4);
+} else if (flick) ctx.fillText("*", x0, floor - 8);
+}
+}
 
 
 for (const q of s.slabs) {
@@ -2307,6 +2324,7 @@ ctx.fillText("horns >>", q.x + 48, q.y + 36);
       ctx.fillText("_=_", t.x, t.y - 6 + bob);
       ctx.fillText("|$|", t.x, t.y + 4 + bob);
     }
+
 
 
 
@@ -2614,23 +2632,23 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
 
-    if (s.won) {
-      const since = s.t - s.wonAt;
-      ctx.font = "bold 10px monospace";
-      for (let i = 0; i < s.kids; i++) {
-        const u = clamp((since - 0.15 - i * 0.25) / 0.6, 0, 1);
-        if (u <= 0) continue;
-        const x = s.fx - 40 - i * 30 - (1 - u) * 130;
-        const hop = u < 1 ? Math.abs(Math.sin(u * Math.PI * 2)) * 24 : Math.abs(Math.sin(since * 6 + i * 1.3)) * 4;
-        const y = s.fy + 3 - hop;
-        ctx.save();
-        ctx.translate(x, y);
-        kit.body(ctx, u < 1 ? "jump" : "up", 1);
-        ctx.restore();
-        ctx.fillStyle = "#6ea8dc";
-        if (u >= 1) ctx.fillText("no." + (i + 1), x, y - 17 - (i % 2) * 10);
-      }
-    }
+if (s.won) {
+const since = s.t - s.wonAt;
+ctx.font = "bold 10px monospace";
+for (let i = 0; i < s.kids; i++) {
+const u = clamp((since - 0.15 - i * 0.25) / 0.6, 0, 1);
+if (u <= 0) continue;
+const x = s.fx - 40 - i * 30 - (1 - u) * 130;
+const hop = u < 1 ? Math.abs(Math.sin(u * Math.PI * 2)) * 24 : Math.abs(Math.sin(since * 6 + i * 1.3)) * 4;
+const y = s.fy + 3 - hop;
+ctx.save();
+ctx.translate(x, y);
+kit.body(ctx, u < 1 ? "jump" : "up", 1);
+ctx.restore();
+ctx.fillStyle = "#6ea8dc";
+if (u >= 1) ctx.fillText("no." + (i + 1), x, y - 17 - (i % 2) * 10);
+}
+}
     ctx.font = "bold 12px monospace";
 
 
@@ -2687,6 +2705,10 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
     ctx.font = "bold 12px monospace";
     ctx.fillStyle = s.eaten === s.tins.length ? "#c8963c" : "#8f8b7c";
     ctx.fillText("tins " + s.eaten + "/" + s.tins.length, 12, 32);
+if (s.hungry > 0) {
+ctx.fillStyle = "#e8a050";
+ctx.fillText("carrot " + "|".repeat(Math.ceil(s.hungry)), 12, 50);
+}
     ctx.font = "bold 14px monospace";
     ctx.fillStyle = "#c8963c";
     if (s.shield) {
@@ -2725,21 +2747,21 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
 
 
 
-    if (s.won) {
-      const top = s.fy - 3 - clamp(s.fy - 303, 0, ROWS * T - 480) < 240 ? 290 : 64;
-      const all = [s.foes, s.birds, s.wicks, s.fish].flat();
-      const reds = all.length, down = all.filter(f => f.out).length;
-      const clean = s.eaten === s.tins.length;
-      ctx.fillStyle = "#141413";
-      ctx.fillRect(36, top, 268, 118);
-      ctx.fillStyle = "#6ea8dc";
-      ctx.fillText("========== ledge taken ==========", 170, top + 12);
-      ctx.fillStyle = "#c8963c";
-      if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 170, top + 36);
-      ctx.fillStyle = "#d9584a";
-      if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 170, top + 56);
-      ctx.fillStyle = "#e8e4d8";
-      if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 170, top + 76);
+if (s.won) {
+const top = s.fy - 3 - clamp(s.fy - 303, 0, ROWS * T - 480) < 240 ? 290 : 64;
+const all = [s.foes, s.birds, s.wicks, s.fish].flat();
+const reds = all.length, down = all.filter(f => f.out).length;
+const clean = s.eaten === s.tins.length;
+ctx.fillStyle = "#141413";
+ctx.fillRect(36, top, 268, 118);
+ctx.fillStyle = "#6ea8dc";
+ctx.fillText("========== ledge taken ==========", 170, top + 12);
+ctx.fillStyle = "#c8963c";
+if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 170, top + 36);
+ctx.fillStyle = "#d9584a";
+if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 170, top + 56);
+ctx.fillStyle = "#e8e4d8";
+if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 170, top + 76);
 if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as intended." : clean ? "> clean plate." : down === reds ? "> the ledge is quiet now." : "> the rest can wait for me.", 170, top + 102);
     }
     ctx.restore();
