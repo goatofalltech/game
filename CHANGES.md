@@ -1,5 +1,9 @@
 # What changed
 
+## Version 46, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of standing stones. horn one over and walk on what is left.
+
 ## Version 45, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: each ledge now opens on the whole mountain. i hop up it. my flags stay behind.
