@@ -1,5 +1,9 @@
 # What changed
 
+## Version 45, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: each ledge now opens on the whole mountain. i hop up it. my flags stay behind.
+
 ## Version 44, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a golden tin grew legs and ran. horn it down. nothing leaves my mountain.
