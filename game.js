@@ -474,6 +474,8 @@ ctx.fillStyle = s.won ? "#6ea8dc" : s.alive ? "#8a8674" : "#d9584a";
 const weather = (ctx, s, cam) => {
   const wind = gustOn(s.level, s.t);
   ctx.font = "bold 12px monospace";
+ctx.fillStyle = "#8a8674";
+for (let i = 0; i < s.level * 2; i++) ctx.fillText(Math.sin(s.t * 2 + i) > 0.6 ? "*" : ".", i * 197 % 480, 44 + i * 89 % 190);
   ctx.fillStyle = wind ? "#8ca3ba" : ROCKIN[s.level];
   for (let i = 0; i < 24; i++) {
     const x = i * 83 + s.t * (wind ? 320 : -12) - cam.x * 0.5;
@@ -1692,38 +1694,38 @@ kit.beep(300, 60);
 }
 }
 
-    for (const k of s.candles) {
-      if (k.mode === 0) {
-        if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = 0.5; kit.beep(600, 30); }
-      } else if (k.mode === 1) {
-        k.t -= dt;
-        if (k.t <= 0) { k.mode = 2; k.vy = 150; }
-      } else if (k.mode === 2) {
-        k.vy = Math.min(440, k.vy + 900 * dt);
-        k.y += k.vy * dt;
-        const hit = Math.abs(k.x - p.x) < 18 && p.y + 13 > k.y && p.y - 13 < k.y + 44;
-        const landed = solid(s, Math.floor(k.x / T), Math.floor((k.y + 44) / T));
-        if (hit && s.charge <= 0 && !s.dive) hurt(kit, s);
+for (const k of s.candles) {
+if (k.mode === 0) {
+if (Math.abs(k.x - p.x) < 120 && p.y > k.y) { k.mode = 1; k.t = 0.5; kit.beep(600, 30); }
+} else if (k.mode === 1) {
+k.t -= dt;
+if (k.t <= 0) { k.mode = 2; k.vy = 150; }
+} else if (k.mode === 2) {
+k.vy = Math.min(440, k.vy + 900 * dt);
+k.y += k.vy * dt;
+const hit = Math.abs(k.x - p.x) < 18 && p.y + 13 > k.y && p.y - 13 < k.y + 44;
+const landed = solid(s, Math.floor(k.x / T), Math.floor((k.y + 44) / T));
+if (hit && s.charge <= 0 && !s.dive) hurt(kit, s);
 if (hit && (s.charge > 0 || s.dive)) {
 k.mode = 4; k.vy = -160; s.score += 15; s.stop = 0.09; s.shake = 0.3;
 burst(kit, s, k.x, k.y + 24, 18, "+", "#7fb069", 300);
 say(s, "green now.");
 kit.beep(523, 60); kit.beep(1046, 140);
 } else if (hit || landed || k.y > ROWS * T) {
-          burst(kit, s, k.x, k.y + 36, 10, "#", "#d9584a", 220);
-          if (Math.abs(k.x - p.x) < 240) { s.shake = Math.max(s.shake, 0.1); kit.beep(80, 60); }
-          k.mode = 3;
-          k.t = 1.2;
-        }
+burst(kit, s, k.x, k.y + 36, 10, "#", "#d9584a", 220);
+if (Math.abs(k.x - p.x) < 240) { s.shake = Math.max(s.shake, 0.1); kit.beep(80, 60); }
+k.mode = 3;
+k.t = 1.2;
+}
 } else if (k.mode === 4) {
 k.vy -= 700 * dt;
 k.y += k.vy * dt;
 if (k.y < -40) { k.mode = 3; k.t = 4; }
-      } else {
-        k.t -= dt;
-        if (k.t <= 0) { k.mode = 0; k.y = k.y0; }
-      }
-    }
+} else {
+k.t -= dt;
+if (k.t <= 0) { k.mode = 0; k.y = k.y0; }
+}
+}
 
 for (const w of s.birds) {
 if (w.out) continue;
@@ -2314,36 +2316,35 @@ if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
 else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
 
 
-    for (const k of s.candles) {
-      if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 260) continue;
-      ctx.fillStyle = k.mode === 4 ? "#7fb069" : "#d9584a";
-      if (k.mode === 4) ctx.fillText(Math.floor(s.t * 16) % 2 ? "^^^" : "'^'", k.x, k.y + 52);
-      if (k.mode === 1 || k.mode === 2) {
-        const col = Math.floor(k.x / T);
-        let r = Math.floor((k.y + 44) / T);
-        while (r < ROWS && !solid(s, col, r)) r++;
-        if (r < ROWS && Math.floor(s.t * 12) % 2 === 0) ctx.fillText(">!<", k.x, r * T - 5);
-      }
-      const j = k.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
-      ctx.fillText("|", k.x + j, k.y + 2);
-      for (let i = 1; i < 4; i++) ctx.fillText("###", k.x + j, k.y + i * 10);
-      ctx.fillText("|", k.x + j, k.y + 40);
-    }
-
-    for (const b of s.balls) {
-      if (b.sink && b.mode < 2 && Math.abs(b.sink - cam.x - 240) < 270) {
-        ctx.fillStyle = "#77735f";
-        ctx.fillText(":    :", b.sink, b.rest - 14);
-        ctx.fillText(":....:", b.sink, b.rest + 8);
-      }
-      if (b.mode === 3 || b.mode === 4 || Math.abs(b.x - cam.x - 240) > 270) continue;
-      const turn = Math.floor(b.spin / 12) % 4;
-      ctx.fillStyle = "#b9b3a0";
-      ctx.fillText(".@@.", b.x, b.y - 17);
-      ctx.fillText(["@%  @@", "@@@% @", "@@  %@", "@ %@@@"][turn], b.x, b.y - 6);
-      ctx.fillText(["@@  %@", "@ %@@@", "@%  @@", "@@@% @"][turn], b.x, b.y + 6);
-      ctx.fillText("'@@'", b.x, b.y + 17);
-    }
+for (const k of s.candles) {
+if (k.mode === 3 || Math.abs(k.x - cam.x - 240) > 260) continue;
+ctx.fillStyle = k.mode === 4 ? "#7fb069" : "#d9584a";
+if (k.mode === 4) ctx.fillText(Math.floor(s.t * 16) % 2 ? "^^^" : "'^'", k.x, k.y + 52);
+if (k.mode === 1 || k.mode === 2) {
+const col = Math.floor(k.x / T);
+let r = Math.floor((k.y + 44) / T);
+while (r < ROWS && !solid(s, col, r)) r++;
+if (r < ROWS && Math.floor(s.t * 12) % 2 === 0) ctx.fillText(">!<", k.x, r * T - 5);
+}
+const j = k.mode === 1 ? Math.sin(s.t * 90) * 3 : 0;
+ctx.fillText("|", k.x + j, k.y + 2);
+for (let i = 1; i < 4; i++) ctx.fillText("###", k.x + j, k.y + i * 10);
+ctx.fillText("|", k.x + j, k.y + 40);
+}
+for (const b of s.balls) {
+if (b.sink && b.mode < 2 && Math.abs(b.sink - cam.x - 240) < 270) {
+ctx.fillStyle = "#77735f";
+ctx.fillText(":    :", b.sink, b.rest - 14);
+ctx.fillText(":....:", b.sink, b.rest + 8);
+}
+if (b.mode === 3 || b.mode === 4 || Math.abs(b.x - cam.x - 240) > 270) continue;
+const turn = Math.floor(b.spin / 12) % 4;
+ctx.fillStyle = "#b9b3a0";
+ctx.fillText(".@@.", b.x, b.y - 17);
+ctx.fillText(["@%  @@", "@@@% @", "@@  %@", "@ %@@@"][turn], b.x, b.y - 6);
+ctx.fillText(["@@  %@", "@ %@@@", "@%  @@", "@@@% @"][turn], b.x, b.y + 6);
+ctx.fillText("'@@'", b.x, b.y + 17);
+}
 
     ctx.font = "bold 12px monospace";
     for (const k of s.kegs) {
@@ -2563,6 +2564,7 @@ ctx.fillText("\\___/", q.x, q.y + 7);
     ctx.scale(p.dir < 0 ? -1 - low : 1 + low, 1 - low);
     kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
+
     if (s.won) {
       const since = s.t - s.wonAt;
       ctx.font = "bold 10px monospace";
