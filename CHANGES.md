@@ -1,5 +1,9 @@
 # What changed
 
+## Version 57, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: the bears i throw now bounce, tumble and take other reds with them. i aim once.
+
 ## Version 56, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: horn a rock wall in mid air and i kick off it. the wall works for me now.
