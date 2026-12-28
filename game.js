@@ -762,11 +762,8 @@ const bubbleMap = () => {
 };
 
 const BUBBLES = { 15: [[17, 456], [36, 384], [42, 384], [56, 312], [72, 264], [77, 264]] };
-MAPS.push(bubbleMap());
-KEGS.push([]);
-WICKS.push([]);
-FISH.push([]);
-SNIPERS.push([]);
+const more = m => { MAPS.push(m); for (const a of [KEGS, WICKS, FISH, SNIPERS]) a.push([]); };
+more(bubbleMap());
 GRASS.push([[25, 15]]);
 SKY.push("#232a3a");
 ROCKTOP.push("#e8f0fa");
@@ -795,11 +792,7 @@ const ropeMap = () => {
 
 const ROPES = { 16: [[17, 9, 170, 0], [40, 9, 170, 1], [50, 9, 170, 3], [80, 7, 170, 2]] };
 const swingAt = (s, q) => 0.6 * Math.sin(s.t * 2.4 + q.off);
-MAPS.push(ropeMap());
-KEGS.push([]);
-WICKS.push([]);
-FISH.push([]);
-SNIPERS.push([]);
+more(ropeMap());
 GRASS.push([[27, 18]]);
 SKY.push("#2c2630");
 ROCKTOP.push("#f0e0c0");
@@ -829,11 +822,7 @@ const breathMap = () => {
 
 const DRAFTS = { 17: [[15, 270, 0], [37, 150, 1.2], [57, 150, 0.6], [67, 150, 2.3]] };
 const breath = (q, t) => (t + q.off) % 3.4;
-MAPS.push(breathMap());
-KEGS.push([]);
-WICKS.push([]);
-FISH.push([]);
-SNIPERS.push([]);
+more(breathMap());
 GRASS.push([[28, 13]]);
 SKY.push("#33262a");
 ROCKTOP.push("#f4d8c4");
@@ -912,8 +901,12 @@ const game = {
   step(dt, input) {
     const s = this.s, kit = this.kit, p = s.p;
     s.t += dt;
-    if (s.t < dt * 1.5) kit.beep(330, 110);
-    if (s.t >= 0.22 && s.t - dt < 0.22) kit.beep(494, 160);
+    if (s.t < dt * 1.5) kit.beep(262 + s.level * 18, 110);
+    if (s.t >= 0.22 && s.t - dt < 0.22) kit.beep(392 + s.level * 27, 160);
+    if (s.t >= 1.2 && s.t - dt < 1.2) {
+      kit.beep(150, 40);
+      kit.beep(784 + s.level * 36, 70);
+    }
     s.shake = Math.max(0, s.shake - dt);
     s.wordT = Math.max(0, s.wordT - dt);
     s.slamT = Math.max(0, s.slamT - dt);
@@ -940,20 +933,13 @@ kit.beep(392 + shot * 98, 50);
 }
     }
 
-    for (const f of s.fish) {
-      if (f.out && f.y < 700) {
-        f.vy += 900 * dt;
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
-      }
-    }
-    for (const q of s.mimics) {
-      if (q.out && q.y < 700) {
-        q.vy += 900 * dt;
-        q.x += q.vx * dt;
-        q.y += q.vy * dt;
-      }
-    }
+for (const q of s.fish.concat(s.mimics)) {
+if (q.out && q.y < 700) {
+q.vy += 900 * dt;
+q.x += q.vx * dt;
+q.y += q.vy * dt;
+}
+}
     for (const b of s.bits) {
       b.t -= dt;
       b.vy += 700 * dt;
@@ -985,39 +971,38 @@ kit.beep(392 + shot * 98, 50);
     }
     if (!s.alive || s.won) return;
 
-    for (let i = 0; i < s.pumps.length; i++) {
-      const u = s.pumps[i];
-      const before = u.h;
-      if (u.mode === 1) {
-        u.t -= dt;
-        if (u.t <= 0) u.mode = 2;
-      } else if (u.mode === 2) {
-        u.h = Math.min(u.max, u.h + 90 * dt);
-        if (u.h >= u.max) { u.mode = 3; u.t = 2.5; kit.beep(660, 60); }
-      } else if (u.mode === 3) {
-        u.t -= dt;
-        if (u.t <= 0) u.mode = 4;
-      } else if (u.mode === 4) {
-        u.h = Math.max(48, u.h - 70 * dt);
-        if (u.h <= 48) u.mode = 0;
-      }
-      if (s.ride === i) p.y -= u.h - before;
-    }
-
-    for (let i = 0; i < s.sleds.length; i++) {
-      const q = s.sleds[i];
-      if (q.v !== 0) {
-        q.x += q.v * dt;
-        if (Math.floor(s.t * 7) !== Math.floor((s.t - dt) * 7) && Math.abs(q.x - p.x) < 300) kit.beep(105, 18);
-        if ((q.v > 0 && q.x >= q.x1) || (q.v < 0 && q.x <= q.x0)) {
-          q.x = q.v > 0 ? q.x1 : q.x0;
-          q.v = 0;
-          s.shake = Math.max(s.shake, 0.14);
-          burst(kit, s, q.x + 96, q.y + 6, 10, "*", "#f4e2b0", 180);
-          kit.beep(170, 90);
-        }
-      } else if (q.x > q.x0 && s.sled !== i && p.x < q.x0) q.v = -q.speed;
-    }
+for (let i = 0; i < s.pumps.length; i++) {
+const u = s.pumps[i];
+const before = u.h;
+if (u.mode === 1) {
+u.t -= dt;
+if (u.t <= 0) u.mode = 2;
+} else if (u.mode === 2) {
+u.h = Math.min(u.max, u.h + 90 * dt);
+if (u.h >= u.max) { u.mode = 3; u.t = 2.5; kit.beep(660, 60); }
+} else if (u.mode === 3) {
+u.t -= dt;
+if (u.t <= 0) u.mode = 4;
+} else if (u.mode === 4) {
+u.h = Math.max(48, u.h - 70 * dt);
+if (u.h <= 48) u.mode = 0;
+}
+if (s.ride === i) p.y -= u.h - before;
+}
+for (let i = 0; i < s.sleds.length; i++) {
+const q = s.sleds[i];
+if (q.v !== 0) {
+q.x += q.v * dt;
+if (Math.floor(s.t * 7) !== Math.floor((s.t - dt) * 7) && Math.abs(q.x - p.x) < 300) kit.beep(105, 18);
+if ((q.v > 0 && q.x >= q.x1) || (q.v < 0 && q.x <= q.x0)) {
+q.x = q.v > 0 ? q.x1 : q.x0;
+q.v = 0;
+s.shake = Math.max(s.shake, 0.14);
+burst(kit, s, q.x + 96, q.y + 6, 10, "*", "#f4e2b0", 180);
+kit.beep(170, 90);
+}
+} else if (q.x > q.x0 && s.sled !== i && p.x < q.x0) q.v = -q.speed;
+}
 
     const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
@@ -1423,32 +1408,32 @@ if (s.ground && Math.abs(p.vx) > 100 && Math.floor(s.anim * 5.5) !== paced) kit.
       die(kit, s);
     }
 
-    if (s.level === 11) {
-      if (!s.hinted && p.x > 150) {
-        s.hinted = true;
-        say(s, "the sea is coming. climb.");
-      }
-      for (const q of s.drains) {
-        if (q.used || s.charge <= 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
-        q.used = true;
-        s.tideHold = 3;
-        s.tide = Math.min(528, s.tide + 48);
-        s.score += 25;
-        s.shake = 0.3;
-        s.stop = 0.1;
-        burst(kit, s, q.x, q.y, 18, "~", "#8ca3ba", 300);
-        say(s, "drink that.");
-        kit.beep(300, 80);
-        kit.beep(150, 150);
-        kit.beep(75, 260);
-      }
-      if (s.tideHold > 0) s.tideHold -= dt;
-      else {
-        s.tide = Math.max(TIDE_TOP, s.tide - 17 * dt);
-        if (Math.floor(s.t / 1.1) !== Math.floor((s.t - dt) / 1.1)) kit.beep(s.tide - p.y < 80 ? 130 : 65, 90);
-      }
-      if (p.y + 10 > s.tide) die(kit, s);
-    }
+if (s.level === 11) {
+if (!s.hinted && p.x > 150) {
+s.hinted = true;
+say(s, "the sea is coming. climb.");
+}
+for (const q of s.drains) {
+if (q.used || s.charge <= 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
+q.used = true;
+s.tideHold = 3;
+s.tide = Math.min(528, s.tide + 48);
+s.score += 25;
+s.shake = 0.3;
+s.stop = 0.1;
+burst(kit, s, q.x, q.y, 18, "~", "#8ca3ba", 300);
+say(s, "drink that.");
+kit.beep(300, 80);
+kit.beep(150, 150);
+kit.beep(75, 260);
+}
+if (s.tideHold > 0) s.tideHold -= dt;
+else {
+s.tide = Math.max(TIDE_TOP, s.tide - 17 * dt);
+if (Math.floor(s.t / 1.1) !== Math.floor((s.t - dt) / 1.1)) kit.beep(s.tide - p.y < 80 ? 130 : 65, 90);
+}
+if (p.y + 10 > s.tide) die(kit, s);
+}
 
 for (const b of s.balls) {
 if (b.mode === 0) {
@@ -1722,47 +1707,46 @@ hurt(kit, s);
 }
 }
 
-    for (const w of s.wicks) {
-      if (w.out) continue;
-      const c = s.t % 3.2; // the wick
-      w.y = w.floor - wickHigh(c);
-      const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
-      if (dx < 240 && c >= 1.7 && (s.t - dt) % 3.2 < 1.7) kit.beep(360, 70);
-      if (!s.wickHint && dx < 110) {
-        s.wickHint = true;
-        say(s, "a wick. wait, or cut it.");
-      }
-      const horned = s.charge > 0 && dx < 30 && p.y - 14 < w.y + 10 && p.y + 14 > w.floor - 170;
-      const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
-      if (horned || stomped) {
-        w.out = true;
-        w.vy = -160;
-        if (!horned) {
-          p.vy = -330;
-          s.jumping = false;
-          s.airUsed = false;
-        }
-        s.score += 35;
-        s.shake = 0.22;
-        s.stop = 0.08;
-        burst(kit, s, w.x, w.y, 14, "|", "#d9584a", 260);
-        say(s, horned ? "snip." : "hang lower.");
-        kit.beep(980, 40);
-        kit.beep(140, 140);
-      } else if (dx < 18 && Math.abs(dy) < 20) {
-        hurt(kit, s);
-      }
-    }
-
-    for (const g of s.grass) {
-      if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
-      g.got = true;
-      s.shield = true;
-      s.score += 5;
-      burst(kit, s, g.x, g.y, 12, "\"", "#9ccc65", 180);
-      say(s, "goat grass. one bite is free.");
-      kit.beep(540, 70);
-    }
+for (const w of s.wicks) {
+if (w.out) continue;
+const c = s.t % 3.2;
+w.y = w.floor - wickHigh(c);
+const dx = Math.abs(w.x - p.x), dy = w.y - p.y;
+if (dx < 240 && c >= 1.7 && (s.t - dt) % 3.2 < 1.7) kit.beep(360, 70);
+if (!s.wickHint && dx < 110) {
+s.wickHint = true;
+say(s, "a wick. wait, or cut it.");
+}
+const horned = s.charge > 0 && dx < 30 && p.y - 14 < w.y + 10 && p.y + 14 > w.floor - 170;
+const stomped = p.vy > 40 && dx < 22 && dy > 8 && dy < 28;
+if (horned || stomped) {
+w.out = true;
+w.vy = -160;
+if (!horned) {
+p.vy = -330;
+s.jumping = false;
+s.airUsed = false;
+}
+s.score += 35;
+s.shake = 0.22;
+s.stop = 0.08;
+burst(kit, s, w.x, w.y, 14, "|", "#d9584a", 260);
+say(s, horned ? "snip." : "hang lower.");
+kit.beep(980, 40);
+kit.beep(140, 140);
+} else if (dx < 18 && Math.abs(dy) < 20) {
+hurt(kit, s);
+}
+}
+for (const g of s.grass) {
+if (g.got || s.shield || !s.alive || Math.abs(g.x - p.x) > 20 || Math.abs(g.y - p.y) > 24) continue;
+g.got = true;
+s.shield = true;
+s.score += 5;
+burst(kit, s, g.x, g.y, 12, "\"", "#9ccc65", 180);
+say(s, "goat grass. one bite is free.");
+kit.beep(540, 70);
+}
 
 for (const f of s.fish) {
 if (f.out) continue;
@@ -2070,22 +2054,22 @@ ctx.fillText(onRail && r === 16 ? "vvv" : "^^^", x, y + 6);
 
     ctx.fillStyle = "#c8963c";
     ctx.font = "bold 12px monospace";
-    for (const q of s.drafts) {
-      if (Math.abs(q.x - cam.x - 240) > 290) continue;
-      const c = breath(q, s.t);
-      const blow = c < 2.4;
-      const fading = blow && c > 1.8 && Math.floor(s.t * 10) % 2 === 0;
-      const high = 530 - q.top;
-      ctx.fillStyle = blow && !fading ? "#e8c0a0" : "#6e5650";
-      for (let i = 0; i < 26; i++) {
-        const u = (s.t * (blow ? 0.7 : 0.15) + i * 0.618) % 1;
-        const x = q.x + (i * 23) % 60 - 30 + Math.sin(s.t * 5 + i) * 3;
-        ctx.fillText(blow ? (i % 3 ? "^" : "|") : "'", x, 530 - u * high);
-      }
-      ctx.fillText(blow ? "~ ~ ~" : ". . .", q.x, q.top - 8);
-      ctx.fillStyle = "#e8a050";
-      ctx.fillText("\\_/V\\_/", q.x, 524);
-    }
+for (const q of s.drafts) {
+if (Math.abs(q.x - cam.x - 240) > 290) continue;
+const c = breath(q, s.t);
+const blow = c < 2.4;
+const fading = blow && c > 1.8 && Math.floor(s.t * 10) % 2 === 0;
+const high = 530 - q.top;
+ctx.fillStyle = blow && !fading ? "#e8c0a0" : "#6e5650";
+for (let i = 0; i < 26; i++) {
+const u = (s.t * (blow ? 0.7 : 0.15) + i * 0.618) % 1;
+const x = q.x + (i * 23) % 60 - 30 + Math.sin(s.t * 5 + i) * 3;
+ctx.fillText(blow ? (i % 3 ? "^" : "|") : "'", x, 530 - u * high);
+}
+ctx.fillText(blow ? "~ ~ ~" : ". . .", q.x, q.top - 8);
+ctx.fillStyle = "#e8a050";
+ctx.fillText("\\_/V\\_/", q.x, 524);
+}
 
     ctx.fillStyle = "#c8963c";
     for (const q of s.bells) {
@@ -2608,13 +2592,14 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
     ctx.font = "bold 12px monospace";
 
     if (s.t < 2.8 && s.alive && !s.won) {
-      ctx.globalAlpha = clamp((2.8 - s.t) / 0.5, 0, 1);
+      const shown = clamp((2.8 - s.t) / 0.5, 0, 1) * clamp((200 - p.x) / 80, 0, 1);
+      ctx.globalAlpha = shown;
       const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
       ctx.fillStyle = "#141413";
-      ctx.fillRect(84, 66, 312, 114);
+      ctx.fillRect(84, 66, 312, 228);
       const left = this.levels.length - s.level;
       ctx.fillStyle = "#8f8b7c";
-      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 162);
+      ctx.fillText(s.level === 0 ? "a ledge is rock you stand on. then own." : left === 1 ? "the highest ledge. for now." : left + " ledges still to take", 240, 280);
       ctx.fillStyle = "#6ea8dc";
       ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
       ctx.fillText("ledge " + (s.level + 1), 240, 92);
@@ -2623,7 +2608,21 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
       ctx.fillText(this.levels[s.level].name, 240, 114);
       ctx.font = "bold 12px monospace";
 
-      ctx.globalAlpha = 1;
+const spot = i => ({ x: 240 + Math.sin(i * 1.9) * (130 - i * 7), y: 262 - i * 6.5 });
+for (let i = 0; i < this.levels.length; i++) {
+const q = spot(i);
+ctx.fillStyle = i < s.level ? "#6ea8dc" : i === s.level ? "#e8e4d8" : "#6d6a60";
+ctx.fillText(i < s.level ? "|>" : "==", q.x, q.y);
+}
+const from = s.level ? spot(s.level - 1) : { x: 92, y: 262 };
+const to = spot(s.level);
+const u = clamp((s.t - 0.4) / 0.8, 0, 1);
+ctx.save();
+ctx.translate(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * 24 - 10);
+if (to.x < from.x) ctx.scale(-1, 1);
+kit.body(ctx, u > 0 && u < 1 ? "jump" : "up", 1);
+ctx.restore();
+ctx.globalAlpha = 1;
     }
 
 
