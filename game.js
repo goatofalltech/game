@@ -456,11 +456,7 @@ const HINTS = { 5: [340, "wait for the wind. then jump."], 7: [250, "ice. charge
 
 
 
-const weather = (ctx, s) => {
-  ctx.font = "bold 12px monospace";
-  ctx.fillStyle = "#8ca3ba";
-  if (gustOn(s.level, s.t)) for (let i = 0; i < 24; i++) ctx.fillText("----", (i * 83 + s.t * 320) % 500, i * 137 % 480);
-};
+
 
 const tileAt = (s, c, r) => {
   const m = MAPS[s.level];
@@ -657,35 +653,7 @@ kit.beep(200, 70);
 }
 };
 
-const topple = (kit, s, f) => {
-  const dir = f.vx > 0 ? 1 : -1;
-  for (const g of s.foes) {
-    if (g.out || Math.abs(g.x - f.x) > 28 || Math.abs(g.y - f.y) > 30) continue;
-    g.out = true;
-    g.vx = dir * 290;
-    g.vy = -220;
-    s.score += 50;
-    s.shake = Math.max(s.shake, 0.22);
-    s.stop = 0.08;
-    burst(kit, s, g.x, g.y, 14, "*", "#e8e4d8", 280);
-    say(s, "bear takes bear.");
-    kit.beep(110, 90);
-    kit.beep(880, 70);
-  }
-  for (const w of s.birds) {
-    if (w.out || Math.abs(w.x - f.x) > 30 || Math.abs(w.y - f.y) > 28) continue;
-    w.out = true;
-    w.vx = dir * 220;
-    w.vy = -260;
-    s.score += 50;
-    s.shake = Math.max(s.shake, 0.22);
-    s.stop = 0.08;
-    burst(kit, s, w.x, w.y, 14, "v", "#d9584a", 260);
-    say(s, "bear can fly.");
-    kit.beep(240, 90);
-    kit.beep(880, 70);
-  }
-};
+
 
 
 const slam = (kit, s) => {
@@ -908,6 +876,30 @@ HINTS[20] = [150, "a mirror post. horn it."];
 ====
 
 */
+const airMap = () => {
+  const g = blank(110);
+  const teeth = pit(g);
+  ground(g, 0, 13, 19);
+  teeth(14, 31);
+  ground(g, 32, 44, 19);
+  teeth(45, 64);
+  ground(g, 65, 76, 14);
+  teeth(77, 95);
+  ground(g, 96, 109, 14);
+  put(g, "c", [[6,18],[7,18],[8,18],[18,15],[19,15],[25,14],[26,14],[42,18],[50,15],[51,15],[57,12],[58,12],[68,13],[82,11],[83,11],[90,10],[99,13]]);
+  put(g, "b", [[39, 18], [72, 13]]);
+  put(g, "B", [[102, 13]]);
+  put(g, "v", [[86, 4]]);
+  put(g, "F", [[107, 13]]);
+  return done(g);
+};
+more(airMap());
+GRASS.push([[35, 18]]);
+SKY.push("#2a2a36");
+ROCKTOP.push("#f4f0e4");
+ROCKIN.push("#686470");
+HINTS[21] = [170, "no rock ahead. jump, then horns."];
+
 const turnOver = (kit, s, q) => {
   q.cool = 0.6;
   s.up = !s.up;
@@ -926,7 +918,7 @@ const turnOver = (kit, s, q) => {
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: "the foot|the red rain|the rotten ledges|the loose stone|the green candle|the high wind|the coal night|the black ice|the old timber|the flipping bells|the walking scree|the red tide|the late echo|the burning bridges|the tin rail|the thin bubbles|the long ropes|the breathing cracks|the standing stones|the moon stones|the mirror posts".split("|").map(n => ({ name: n })),
+  levels: "the foot|the red rain|the rotten ledges|the loose stone|the green candle|the high wind|the coal night|the black ice|the old timber|the flipping bells|the walking scree|the red tide|the late echo|the burning bridges|the tin rail|the thin bubbles|the long ropes|the breathing cracks|the standing stones|the moon stones|the mirror posts|the empty air".split("|").map(n => ({ name: n })),
 
   start(kit, level) {
     this.kit = kit;
@@ -935,13 +927,13 @@ const game = {
       level: level, t: 0, alive: true, won: false, score: 0, eaten: 0,
       p: { x: 60, y: 19 * T - 15, vx: 0, vy: 0, dir: 1 },
       ground: true, coyote: 0, buffer: 0, jumping: false,
-      charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
+charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
 words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [], hungry: 0, nextCarrot: 1,
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
-      stop: 0, squash: 0, steps: 0, streak: 0, streakT: 0, raise: 0, winT: 0,
-      ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false, pitHint: false, prints: [],
-      dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
-      fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false, deadAt: 0,
+stop: 0, squash: 0, streak: 0, streakT: 0, raise: 0,
+ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false,
+dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
+fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false, deadAt: 0,
       fish: FISH[level].map(a => ({ x: a[0] * T + 12, lip: a[1] * T, y: a[1] * T + 90, off: (a[0] % 7) * 0.4, out: false, vx: 0, vy: 0 })),
       flip: false, bells: [],
       tide: 528, tideHold: 3, drains: [],
@@ -953,6 +945,7 @@ words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [
 
       sleds: (SLEDS[level] || []).map(a => ({ x: a[0] * T, x0: a[0] * T, x1: (a[1] + 1) * T - 96, y: a[2] * T, v: 0, speed: a[3] })),
       slugs: [],
+      ink: [], inked: false,
 
       trail: [], echo: { awake: false, live: false, off: 0, x: 0, y: 0, dir: 1, ground: 1, paid: false },
 
@@ -1021,7 +1014,7 @@ words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [
       if (p.y >= s.fy - 3) s.ground = true;
 
 
-      if (s.winT < 1.2) s.winT += dt;
+
 
     }
 
@@ -1045,8 +1038,6 @@ q.y += q.vy * dt;
         f.vy += 900 * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
-        f.hot = f.hot === undefined ? 0.45 : f.hot - dt;
-        if (f.hot > 0 && s.alive && !s.won) topple(kit, s, f);
       }
     }
     for (const w of s.birds) {
@@ -1116,6 +1107,23 @@ kit.beep(170, 90);
           s.diveHint = true;
           say(s, "horns again. straight down.");
         }
+        if (s.level === 21) {
+          const r = Math.ceil((p.y + 15) / T);
+          const from = Math.floor(p.x / T);
+          for (let i = -1; i < 7; i++) {
+            const c = from + i * p.dir;
+            if (r >= ROWS || c < 0 || c >= MAPS[21][0].length) continue;
+            const under = MAPS[21][r][c];
+            if (under === "#" || under === "^") continue;
+            s.ink.push({ c: c, r: r, t: 1.8 });
+          }
+          if (!s.inked) {
+            s.inked = true;
+            say(s, "i wrote that.");
+          }
+          kit.beep(520, 60);
+          kit.beep(780, 90);
+        }
       }
       burst(kit, s, p.x - p.dir * 10, p.y + 8, 5, "=", "#e8e4d8", 120);
       kit.beep(190, 70);
@@ -1155,6 +1163,11 @@ kit.beep(170, 90);
 
     for (const q of s.bells) q.cool = Math.max(0, q.cool - dt);
     s.planks = {};
+    for (const q of s.ink) {
+      q.t -= dt;
+      if (q.t > 0) s.planks[q.c + "," + q.r] = true;
+    }
+    s.ink = s.ink.filter(q => q.t > 0);
 for (const q of s.stakes) {
 if (q.lit >= 0) {
 const n = q.c1 - q.c0 + 1;
@@ -2092,7 +2105,7 @@ kit.beep(55, 300);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    weather(ctx, s);
+
 
     ctx.font = "bold 12px monospace";
     ctx.fillStyle = SKY[s.level];
@@ -2153,7 +2166,7 @@ ctx.fillText("===", x, y - 8);
 ctx.fillStyle = "#5f98b0";
 ctx.fillText((c + Math.floor(s.t * 2)) % 7 === 0 ? " * " : " / ", x, y + 1);
 ctx.fillText(c % 2 ? "/  " : "  /", x, y + 9);
-} else if (ch === "R" && s.slabs.length === 0) {
+} else if (ch === "R" && s.slabs.length === 0 && s.level !== 21) {
 ctx.fillStyle = "#e4c088";
 ctx.fillText("=#=", x, y - 7);
 ctx.fillStyle = "#8a6a48";
@@ -2195,6 +2208,15 @@ ctx.fillText(onRail && r === 16 ? "vvv" : "^^^", x, y + 6);
 
     ctx.fillStyle = "#c8963c";
     ctx.font = "bold 12px monospace";
+for (const q of s.ink) {
+if (Math.abs(q.c * T - cam.x - 240) > 280) continue;
+const fading = q.t < 0.55;
+if (fading && Math.floor(s.t * 14) % 2 === 0) continue;
+ctx.fillStyle = fading ? "#8f8b7c" : "#f4f0e4";
+ctx.fillText(fading ? "- -" : "=#=", q.c * T + 12, q.r * T + 5);
+ctx.fillStyle = "#77735f";
+ctx.fillText("' '", q.c * T + 12, q.r * T + 16);
+}
 for (const q of s.drafts) {
 if (Math.abs(q.x - cam.x - 240) > 290) continue;
 const c = breath(q, s.t);
@@ -2763,23 +2785,7 @@ ctx.fillText(blowing ? "wind >>>>>" : soon ? (Math.floor(s.t * 8) % 2 ? "wind >"
 
 
 
-if (s.won) {
-const top = s.fy - 3 - clamp(s.fy - 303, 0, ROWS * T - 480) < 240 ? 290 : 64;
-const all = [s.foes, s.birds, s.wicks, s.fish].flat();
-const reds = all.length, down = all.filter(f => f.out).length;
-const clean = s.eaten === s.tins.length;
-ctx.fillStyle = "#141413";
-ctx.fillRect(36, top, 268, 118);
-ctx.fillStyle = "#6ea8dc";
-ctx.fillText("========== ledge taken ==========", 170, top + 12);
-ctx.fillStyle = "#c8963c";
-if (s.winT > 0.2) ctx.fillText("tins eaten   " + s.eaten + " of " + s.tins.length, 170, top + 36);
-ctx.fillStyle = "#d9584a";
-if (s.winT > 0.45) ctx.fillText("red removed  " + down + " of " + reds, 170, top + 56);
-ctx.fillStyle = "#e8e4d8";
-if (s.winT > 0.7) ctx.fillText("seconds      " + Math.ceil(s.wonAt), 170, top + 76);
-if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as intended." : clean ? "> clean plate." : down === reds ? "> the ledge is quiet now." : "> the rest can wait for me.", 170, top + 102);
-    }
+
     ctx.restore();
   },
 
@@ -2791,7 +2797,7 @@ if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as int
   },
 
   over(level) {
-    return level === 20 ? "Do not jump the wide gaps. Horn the mirror and be across." : "Your horns are not decoration.";
+    return level === 21 ? "Jump, then horns. Land on what appears. Ask again." : "Your horns are not decoration.";
   }
 };
 return game;
