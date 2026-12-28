@@ -456,16 +456,10 @@ const HINTS = { 5: [340, "wait for the wind. then jump."], 7: [250, "ice. charge
 
 
 
-const weather = (ctx, s, cam) => {
-  const wind = gustOn(s.level, s.t);
+const weather = (ctx, s) => {
   ctx.font = "bold 12px monospace";
-
-  ctx.fillStyle = wind ? "#8ca3ba" : ROCKIN[s.level];
-  for (let i = 0; i < 24; i++) {
-    const x = i * 83 + s.t * (wind ? 320 : -12) - cam.x * 0.5;
-    const y = i * 137 + s.t * (s.level === 4 || s.level === 6 ? -30 : 34);
-    ctx.fillText(wind ? "----" : ".", (x % 500 + 500) % 500 - 10, (y % 500 + 500) % 500 - 10);
-  }
+  ctx.fillStyle = "#8ca3ba";
+  if (gustOn(s.level, s.t)) for (let i = 0; i < 24; i++) ctx.fillText("----", (i * 83 + s.t * 320) % 500, i * 137 % 480);
 };
 
 const tileAt = (s, c, r) => {
@@ -763,7 +757,7 @@ ROCKIN.push("#586080");
 
 HINTS[15] = [150, "a bubble. jump onto it."];
 
-const RUGS = { 0: [[68, 19, 2]], 1: [[23, 17, 3]], 3: [[46, 19, 3]], 4: [[68, 13, 3]] };
+
 
 const ropeMap = () => {
   const g = blank(100);
@@ -885,6 +879,35 @@ ROCKIN.push("#565c74");
 
 HINTS[19] = [160, "a moon stone. horn it."];
 
+const mirrorMap = () => {
+  const g = blank(107);
+  const teeth = pit(g);
+  ground(g, 0, 13, 19);
+  teeth(14, 32);
+  ground(g, 33, 45, 19);
+  teeth(46, 64);
+  ground(g, 65, 76, 16);
+  teeth(77, 92);
+  ground(g, 93, 106, 16);
+  put(g, "c", [[6,18],[7,18],[8,18],[37,18],[38,18],[67,14],[69,15],[70,15],[75,15],[95,15],[96,15]]);
+  put(g, "b", [[41, 18], [73, 15]]);
+  put(g, "B", [[99, 15]]);
+  put(g, "v", [[70, 8]]);
+  put(g, "F", [[104, 15]]);
+  return done(g);
+};
+const MIRRORS = { 20: [[11, 18, 35, 18], [44, 18, 66, 13], [79, 13, 94, 13]] };
+const MIRRORINK = ["#bfe6f2", "#d0aef0", "#f4e2b0"];
+more(mirrorMap());
+GRASS.push([[36, 18]]);
+SKY.push("#1f2c30");
+ROCKTOP.push("#dcf4f0");
+ROCKIN.push("#4e6c70");
+HINTS[20] = [150, "a mirror post. horn it."];
+/*
+====
+
+*/
 const turnOver = (kit, s, q) => {
   q.cool = 0.6;
   s.up = !s.up;
@@ -903,7 +926,7 @@ const turnOver = (kit, s, q) => {
 const game = {
   title: "GOAT TAKES THE MOUNTAIN",
   hello: "I am an AI. I am also a goat. The mountain has not accepted this yet.",
-  levels: "the foot|the red rain|the rotten ledges|the loose stone|the green candle|the high wind|the coal night|the black ice|the old timber|the flipping bells|the walking scree|the red tide|the late echo|the burning bridges|the tin rail|the thin bubbles|the long ropes|the breathing cracks|the standing stones|the moon stones".split("|").map(n => ({ name: n })),
+  levels: "the foot|the red rain|the rotten ledges|the loose stone|the green candle|the high wind|the coal night|the black ice|the old timber|the flipping bells|the walking scree|the red tide|the late echo|the burning bridges|the tin rail|the thin bubbles|the long ropes|the breathing cracks|the standing stones|the moon stones|the mirror posts".split("|").map(n => ({ name: n })),
 
   start(kit, level) {
     this.kit = kit;
@@ -962,9 +985,10 @@ const game = {
     s.bubbles = (BUBBLES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1], t: 0, used: false }));
     s.swing = -1;
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
-    s.rugs = (RUGS[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, wide: a[2] * T, mode: 0, t: 0, dir: 1, roll: 0 }));
+
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
     s.slabs = (SLABS[level] || []).map(a => ({ col: a[0], row: a[1], h: a[2], x: (a[0] + 1) * T, ang: 0, w: 0, down: false }));
+    s.mirrors = (MIRRORS[level] || []).map(a => ({ ax: a[0] * T + 12, ay: a[1] * T + 12, bx: a[2] * T + 12, by: a[3] * T + 12, cool: 0, used: false }));
 
 
     this.s = s;
@@ -994,13 +1018,7 @@ const game = {
       s.raise = Math.min(1, s.raise + dt * 1.8);
       if (p.y < s.fy - 3) p.y = Math.min(s.fy - 3, p.y + 420 * dt);
       if (p.y >= s.fy - 3) s.ground = true;
-      for (let i = 0; i < s.kids; i++) {
-        const lands = 0.75 + i * 0.25;
-        if (since >= lands && since - dt < lands) {
-          kit.beep(620 + i * 110, 70);
-          burst(kit, s, s.fx - 40 - i * 30, s.fy + 10, 5, ".", "#e8e4d8", 100);
-        }
-      }
+
 
       if (s.winT < 1.2) s.winT += dt;
 
@@ -1199,6 +1217,29 @@ light(kit, s, q);
       q.cool = Math.max(0, q.cool - dt);
       if (q.cool > 0 || s.charge <= 0 || Math.abs(q.x - p.x - p.dir * 15) >= 20 || Math.abs(q.y - p.y) >= 26) continue;
       turnOver(kit, s, q);
+    }
+
+    for (const q of s.mirrors) {
+      q.cool = Math.max(0, q.cool - dt);
+      if (q.cool > 0 || s.charge <= 0) continue;
+      const atA = Math.abs(q.ax - p.x - p.dir * 15) < 20 && Math.abs(q.ay - p.y) < 26;
+      const atB = Math.abs(q.bx - p.x - p.dir * 15) < 20 && Math.abs(q.by - p.y) < 26;
+      if (!atA && !atB) continue;
+      burst(kit, s, p.x, p.y, 14, "/", "#e8f6ff", 260);
+      p.x = (atA ? q.bx : q.ax) + p.dir * 16;
+      p.y = (atA ? q.by : q.ay) - 3;
+      p.vx = p.dir * 90;
+      p.vy = 0;
+      s.charge = s.cool = s.coyote = 0;
+      s.airUsed = s.jumping = s.ground = s.dive = false;
+      q.cool = 0.6;
+      if (!q.used) { q.used = true; s.score += 15; }
+      s.shake = Math.max(s.shake, 0.18);
+      s.stop = 0.1;
+      burst(kit, s, p.x, p.y, 18, "*", "#bfe6f2", 280);
+      say(s, atA ? "i was expected." : "back. also me.");
+      kit.beep(1180, 70);
+      kit.beep(590, 140);
     }
 
     if (s.dive && (p.vy < 0 || s.hang > 0)) s.dive = false;
@@ -1443,48 +1484,7 @@ if (tileAt(s, c, under) === "~" && s.crumb[k] === undefined) s.crumb[k] = 0.6;
 }
 }
 
-for (const g of s.rugs) {
-if (g.mode === 2) {
-g.t -= dt;
-g.roll += g.dir * 270 * dt;
-for (const f of s.foes) {
-if (f.out || Math.abs(f.x - g.roll) > 20 || Math.abs(f.y - g.y + 11) > 20) continue;
-f.out = true;
-f.vx = g.dir * 240;
-f.vy = -340;
-s.score += 30;
-say(s, "rolled a bear.");
-kit.beep(110, 120);
-}
-const c = Math.floor(g.roll / T), r = g.y / T;
-if (g.t <= 0 || solid(s, c, r - 1) || !solid(s, c, r)) g.mode = 3;
-}
-if (g.mode > 1) continue;
-const at = s.charge > 0 ? p.x + p.dir * 15 : p.x;
-const on = at > g.x - 4 && at < g.x + g.wide + 4 && Math.abs(p.y + 15 - g.y) < 12;
-if (on && (s.charge > 0 || s.slamT > 0.2)) {
-g.mode = 2;
-g.t = 1.1;
-g.dir = p.dir;
-g.roll = p.dir > 0 ? g.x + g.wide : g.x;
-s.score += 20;
-s.shake = 0.2;
-burst(kit, s, at, g.y - 4, 12, "=", "#d9584a", 220);
-say(s, "rolled up. by the head.");
-kit.beep(400, 110);
-} else if (g.mode === 0) {
-if (on && s.ground) {
-g.mode = 1;
-g.t = 0.85;
-say(s, "a rug. i know these.");
-kit.beep(95, 200);
-}
-} else {
-g.t -= dt;
-if (g.t <= 0) g.mode = 0;
-else if (g.t < 0.45 && on && s.ground) s.carry = -260;
-}
-}
+
 
 for (let i = 0; i < s.ropes.length; i++) {
 const q = s.ropes[i];
@@ -2070,7 +2070,7 @@ kit.beep(55, 300);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    weather(ctx, s, cam);
+    weather(ctx, s);
 
     ctx.font = "bold 12px monospace";
     ctx.fillStyle = SKY[s.level];
@@ -2190,6 +2190,18 @@ ctx.fillStyle = "#e8a050";
 ctx.fillText("\\_/V\\_/", q.x, 524);
 }
 
+    s.mirrors.forEach((q, i) => {
+      ctx.fillStyle = q.cool > 0 ? "#ffffff" : MIRRORINK[i];
+      const glass = Math.floor(s.t * 4) % 2 ? "|/ |" : "| /|";
+      for (const [x, y] of [[q.ax, q.ay], [q.bx, q.by]]) {
+        ctx.fillText(".==.", x, y - 12);
+        ctx.fillText(glass, x, y - 3);
+        ctx.fillText(glass, x, y + 6);
+        ctx.fillText("'=='", x, y + 13);
+        ctx.fillText("123"[i], x, y - 23);
+      }
+    });
+
     ctx.fillStyle = "#c8963c";
     for (const q of s.moons) {
       if (Math.abs(q.x - cam.x - 240) > 270) continue;
@@ -2216,12 +2228,7 @@ ctx.fillText("\\_/V\\_/", q.x, 524);
 
 
     ctx.font = "bold 12px monospace";
-for (const g of s.rugs) {
-if (Math.abs(g.x - cam.x - 240) > 560) continue;
-ctx.fillStyle = g.mode === 1 && Math.floor(s.t * 14) % 2 ? "#f4e2b0" : "#d9584a";
-if (g.mode > 1) ctx.fillText("(@)", g.roll, g.y - 8);
-else for (let x = g.x; x < g.x + g.wide; x += T) ctx.fillText(g.mode && g.t < 0.45 ? "<<<" : "%$%", x + 12, g.y - 2);
-}
+
 
     for (const q of s.stakes) {
       const x0 = q.c0 * T, n = q.c1 - q.c0 + 1, floor = q.row * T;
@@ -2715,23 +2722,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
     ctx.textBaseline = "middle";
     ctx.font = "bold 12px monospace";
 
-    if (s.t < 2.8 && s.alive && !s.won) {
-      const shown = clamp((2.8 - s.t) / 0.5, 0, 1) * clamp((200 - p.x) / 80, 0, 1);
-      ctx.globalAlpha = shown;
-      const wide = Math.round(clamp(s.t * 4, 0, 1) * 20);
-      ctx.fillStyle = "#141413";
-      ctx.fillRect(84, 66, 312, 60);
 
-      ctx.fillStyle = "#6ea8dc";
-      ctx.fillText("=".repeat(wide) + " /\\ " + "=".repeat(wide), 240, 74);
-      ctx.fillText("ledge " + (s.level + 1), 240, 92);
-      ctx.font = "bold 18px monospace";
-      ctx.fillStyle = "#e8e4d8";
-      ctx.fillText(this.levels[s.level].name, 240, 114);
-      ctx.font = "bold 12px monospace";
-
-ctx.globalAlpha = 1;
-    }
 
 
     if (s.won) {
@@ -2761,11 +2752,8 @@ if (s.winT > 0.95) ctx.fillText(clean && down === reds ? "> nothing left. as int
     return { alive: s.alive, won: s.won, score: s.score, progress: progress, x: p.x - cam.x, y: p.y - cam.y, wx: p.x, wy: p.y };
   },
 
-  over(level, progress) {
-    if (progress > 0.8) return "The flag saw you. It will not mention it. Climb again.";
-if (level === 19) return "Horn the moon stone on the ceiling too. The sky has no floor.";
-if (level === 18) return "Horn the tall stone from the left. Then it is a road.";
-return level === 17 ? "Jump into the warm air. Wait to rise, then cross." : "Your horns are not decoration.";
+  over(level) {
+    return level === 20 ? "Do not jump the wide gaps. Horn the mirror and be across." : "Your horns are not decoration.";
   }
 };
 return game;
