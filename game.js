@@ -899,6 +899,7 @@ SKY.push("#2a2a36");
 ROCKTOP.push("#f4f0e4");
 ROCKIN.push("#686470");
 HINTS[21] = [170, "no rock ahead. jump, then horns."];
+HINTS[0] = [110, "in the air, horn a wall. kick off."];
 
 const turnOver = (kit, s, q) => {
   q.cool = 0.6;
@@ -931,6 +932,7 @@ charge: 0, cool: 0, airUsed: false, anim: 0, shake: 0, wonAt: 0,
 words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [], hungry: 0, nextCarrot: 1,
       tins: [], foes: [], candles: [], birds: [], balls: [], plugs: {}, hinted: false, fx: 0, fy: 0,
 stop: 0, squash: 0, streak: 0, streakT: 0, raise: 0,
+kicked: false, kicks: [],
 ride: -1, shield: false, safe: 0, kegHint: false, pans: [], wickHint: false,
 dive: false, windup: 0, diveHint: false, slamT: 0, slamX: 0, slamY: 0,
 fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false, deadAt: 0,
@@ -1390,6 +1392,21 @@ p.vx = -side * 100;
 s.shake = 0.14;
 burst(kit, s, p.x + side * 12, p.y - 4, 9, "'", "#e8e4d8", 190);
 kit.beep(75, 70);
+} else if (s.charge > 0 && !s.kicked) {
+s.kicked = true;
+s.airUsed = s.jumping = false;
+s.cool = 0.1;
+p.vx = -side * 90;
+p.vy = s.up ? 400 : -400;
+s.shake = Math.max(s.shake, 0.16);
+s.stop = 0.06;
+s.squash = 0.18;
+s.kicks.push({ x: p.x + side * 9, y: p.y, side: side, t: s.t });
+while (s.kicks.length > 8) s.kicks.shift();
+burst(kit, s, p.x + side * 12, p.y + 8, 12, "'", "#f4e2b0", 230);
+say(s, s.kicks.length === 1 ? "the wall owes me a step." : "step.");
+kit.beep(240, 50);
+kit.beep(720, 90);
 }
           s.charge = 0;
           break;
@@ -1468,7 +1485,7 @@ kit.beep(900, 90);
     s.ground = (s.up ? p.vy <= 0 : p.vy >= 0) && (onPump >= 0 || onSled >= 0 || solid(s, c0, under) || solid(s, c1, under));
     if (s.dive && s.ground) slam(kit, s);
 if (s.ground) {
-s.airUsed = s.glide = false;
+s.airUsed = s.glide = s.kicked = false;
 const left = tileAt(s, c0, under), right = tileAt(s, c1, under);
 s.slick = left === "I" || right === "I";
 s.carry = left === ">" || right === ">" ? 90 : left === "<" || right === "<" ? -90 : 0;
@@ -2707,6 +2724,14 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
 }
 
     ctx.font = "bold 12px monospace";
+    for (const q of s.kicks) {
+      const age = s.t - q.t;
+      if (age > 5) continue;
+      ctx.fillStyle = age < 0.4 ? "#f4e2b0" : "#8f8b7c";
+      ctx.fillText(q.side > 0 ? "//" : "\\\\", q.x, q.y - 4);
+      ctx.fillText(q.side > 0 ? "//" : "\\\\", q.x, q.y + 7);
+      if (age < 0.25) ctx.fillText("* * *", q.x - q.side * 8, q.y + 17);
+    }
     for (const b of s.bits) {
       ctx.fillStyle = b.col;
       ctx.fillText(b.ch, b.x, b.y);
