@@ -1,5 +1,9 @@
 # What changed
 
+## Version 52, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of mirror posts. horn one and i am at its twin. walking is for others.
+
 ## Version 51, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: there is a rug on some ledges now. it gets pulled. i roll it up with my head first.
