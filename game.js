@@ -971,6 +971,11 @@ const game = {
       }
       s.raise = Math.min(1, s.raise + dt * 1.8);
       if (s.winT < 1.2) s.winT += dt;
+const shot = Math.floor(since * 3);
+if (shot !== Math.floor((since - dt) * 3) && shot <= (s.rammed ? 8 : 3)) {
+burst(kit, s, s.fx - 140 + kit.rand() * 220, s.fy - 80 - kit.rand() * 90, 16, "*", shot % 2 ? "#6ea8dc" : "#c8963c", 260);
+kit.beep(392 + shot * 98, 50);
+}
     }
 
     for (const f of s.fish) {
@@ -1953,9 +1958,18 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.wonAt = s.t;
       s.score += 100;
       p.vx = 0;
+      s.rammed = s.charge > 0 || s.dive;
+      s.charge = 0;
+      s.dive = false;
       say(s, "i am here.");
       burst(kit, s, s.fx, s.fy - 20, 30, "*", "#6ea8dc", 300);
       kit.beep(660, 260);
+if (s.rammed) {
+s.score += 50;
+s.shake = 0.5;
+say(s, "planted. with the head.");
+kit.beep(55, 300);
+}
     }
   },
 
@@ -2016,52 +2030,52 @@ ctx.fillStyle = shaking ? "#e8a070" : "#cfc9b4";
 ctx.fillText("~~~", x + j, y - 7);
 ctx.fillStyle = "#77735f";
 ctx.fillText("' '", x + j, y + 2);
-        } else if (ch === ">" || ch === "<") {
-          const roll = Math.floor(s.t * 9) % 3;
-          ctx.fillStyle = "#f2e2c4";
-          ctx.fillText(ch === ">" ? [">  ", " > ", "  >"][roll] : ["  <", " < ", "<  "][roll], x, y - 8);
-          ctx.fillStyle = "#b09a70";
-          ctx.fillText(ch === ">" ? ">>>" : "<<<", x, y + 1);
-          ctx.fillStyle = "#6e6252";
-          ctx.fillText((c + roll) % 2 ? "o.O" : "O.o", x, y + 10);
-        } else if (ch === "I") {
-          ctx.fillStyle = "#bfe6f2";
-          ctx.fillText("===", x, y - 8);
-          ctx.fillStyle = "#5f98b0";
-          ctx.fillText((c + Math.floor(s.t * 2)) % 7 === 0 ? " * " : " / ", x, y + 1);
-          ctx.fillText(c % 2 ? "/  " : "  /", x, y + 9);
-        } else if (ch === "R") {
-          ctx.fillStyle = "#e4c088";
-          ctx.fillText("=#=", x, y - 7);
-          ctx.fillStyle = "#8a6a48";
-          ctx.fillText("' '", x, y + 2);
-        } else if (ch === "W") {
-          ctx.fillStyle = tileAt(s, c, r - 1) !== "W" ? "#f0d29a" : "#b07a45";
-          ctx.fillText(tileAt(s, c, r - 1) !== "W" ? "=@=" : "|:|", x, y - 6);
-          ctx.fillStyle = "#b07a45";
-          ctx.fillText((r + c) % 3 === 0 ? "|o|" : "| |", x, y + 6);
-        } else if (ch === "H") {
-          ctx.fillStyle = "#a89cc4";
-          ctx.fillText("[=]", x, y - 6);
-          ctx.fillText((r + c) % 2 ? "[#]" : "[+]", x, y + 6);
-        } else if (ch === "A" || ch === "Z") {
-          ctx.fillStyle = ch === "A" ? "#a8d890" : "#d0aef0";
-          ctx.fillText("===", x, y - 7);
-          ctx.fillStyle = ch === "A" ? "#7fb069" : "#9a70c0";
-          ctx.fillText(ch === "A" ? "[#]" : "{#}", x, y + 5);
-        } else if (ch === "a" || ch === "z") {
-          ctx.fillStyle = ch === "a" ? "#4a6640" : "#5c4872";
-          ctx.fillText(". .", x, y - 7);
-          ctx.fillText(". .", x, y + 7);
-        } else if (ch === "^") {
-          const onRail = s.level === 14 && r < 20;
-          if (onRail) {
-            ctx.fillStyle = "#7a3a34";
-            for (let k = 1; k < 6; k++) ctx.fillText("|", x, r === 16 ? y - k * 12 : y + 8 + k * 12);
-          }
-          ctx.fillStyle = "#d9584a";
-          ctx.fillText(onRail && r === 16 ? "vvv" : "^^^", x, y + 6);
-        }
+} else if (ch === ">" || ch === "<") {
+const roll = Math.floor(s.t * 9) % 3;
+ctx.fillStyle = "#f2e2c4";
+ctx.fillText(ch === ">" ? [">  ", " > ", "  >"][roll] : ["  <", " < ", "<  "][roll], x, y - 8);
+ctx.fillStyle = "#b09a70";
+ctx.fillText(ch === ">" ? ">>>" : "<<<", x, y + 1);
+ctx.fillStyle = "#6e6252";
+ctx.fillText((c + roll) % 2 ? "o.O" : "O.o", x, y + 10);
+} else if (ch === "I") {
+ctx.fillStyle = "#bfe6f2";
+ctx.fillText("===", x, y - 8);
+ctx.fillStyle = "#5f98b0";
+ctx.fillText((c + Math.floor(s.t * 2)) % 7 === 0 ? " * " : " / ", x, y + 1);
+ctx.fillText(c % 2 ? "/  " : "  /", x, y + 9);
+} else if (ch === "R") {
+ctx.fillStyle = "#e4c088";
+ctx.fillText("=#=", x, y - 7);
+ctx.fillStyle = "#8a6a48";
+ctx.fillText("' '", x, y + 2);
+} else if (ch === "W") {
+ctx.fillStyle = tileAt(s, c, r - 1) !== "W" ? "#f0d29a" : "#b07a45";
+ctx.fillText(tileAt(s, c, r - 1) !== "W" ? "=@=" : "|:|", x, y - 6);
+ctx.fillStyle = "#b07a45";
+ctx.fillText((r + c) % 3 === 0 ? "|o|" : "| |", x, y + 6);
+} else if (ch === "H") {
+ctx.fillStyle = "#a89cc4";
+ctx.fillText("[=]", x, y - 6);
+ctx.fillText((r + c) % 2 ? "[#]" : "[+]", x, y + 6);
+} else if (ch === "A" || ch === "Z") {
+ctx.fillStyle = ch === "A" ? "#a8d890" : "#d0aef0";
+ctx.fillText("===", x, y - 7);
+ctx.fillStyle = ch === "A" ? "#7fb069" : "#9a70c0";
+ctx.fillText(ch === "A" ? "[#]" : "{#}", x, y + 5);
+} else if (ch === "a" || ch === "z") {
+ctx.fillStyle = ch === "a" ? "#4a6640" : "#5c4872";
+ctx.fillText(". .", x, y - 7);
+ctx.fillText(". .", x, y + 7);
+} else if (ch === "^") {
+const onRail = s.level === 14 && r < 20;
+if (onRail) {
+ctx.fillStyle = "#7a3a34";
+for (let k = 1; k < 6; k++) ctx.fillText("|", x, r === 16 ? y - k * 12 : y + 8 + k * 12);
+}
+ctx.fillStyle = "#d9584a";
+ctx.fillText(onRail && r === 16 ? "vvv" : "^^^", x, y + 6);
+}
       }
     }
 
@@ -2108,23 +2122,23 @@ ctx.fillText("' '", x + j, y + 2);
     }
 
 
-    for (let i = 0; i < s.sleds.length; i++) {
-      const q = s.sleds[i];
-      if (q.x1 + 96 < cam.x - 20 || q.x0 > cam.x + 500) continue;
-      ctx.fillStyle = "#6e6a5c";
-      for (let x = q.x0 + 12; x < q.x1 + 96; x += 24) {
-        if (Math.abs(x - cam.x - 240) < 260) ctx.fillText("-+-", x, q.y + 22);
-      }
-      ctx.fillStyle = "#f4f0e4";
-      ctx.fillText("=============", q.x + 48, q.y + 3);
-      ctx.fillStyle = "#a9bdd0";
-      const wheel = Math.floor(q.x / 8) % 2 ? "o" : "O";
-      ctx.fillText("\\_" + wheel + "__TIN__" + wheel + "_/", q.x + 48, q.y + 13);
-      if (q.v === 0 && q.x < q.x1 && s.sled === i && Math.floor(s.t * 4) % 2 === 0) {
-        ctx.fillStyle = "#6ea8dc";
-        ctx.fillText("horns >>", q.x + 48, q.y + 36);
-      }
-    }
+for (let i = 0; i < s.sleds.length; i++) {
+const q = s.sleds[i];
+if (q.x1 + 96 < cam.x - 20 || q.x0 > cam.x + 500) continue;
+ctx.fillStyle = "#6e6a5c";
+for (let x = q.x0 + 12; x < q.x1 + 96; x += 24) {
+if (Math.abs(x - cam.x - 240) < 260) ctx.fillText("-+-", x, q.y + 22);
+}
+ctx.fillStyle = "#f4f0e4";
+ctx.fillText("=============", q.x + 48, q.y + 3);
+ctx.fillStyle = "#a9bdd0";
+const wheel = Math.floor(q.x / 8) % 2 ? "o" : "O";
+ctx.fillText("\\_" + wheel + "__TIN__" + wheel + "_/", q.x + 48, q.y + 13);
+if (q.v === 0 && q.x < q.x1 && s.sled === i && Math.floor(s.t * 4) % 2 === 0) {
+ctx.fillStyle = "#6ea8dc";
+ctx.fillText("horns >>", q.x + 48, q.y + 36);
+}
+}
 
     ctx.fillStyle = "#7fb069";
     for (const u of s.pumps) {
@@ -2150,31 +2164,31 @@ ctx.fillText("' '", x + j, y + 2);
 
 
 
-    for (const q of s.mimics) {
-      if (q.y > 690 || Math.abs(q.x - cam.x - 240) > 270) continue;
-      if (q.out) {
-        ctx.fillStyle = "#8a4a44";
-        ctx.fillText("_x_x_", q.x, q.y);
-      } else if (q.mode === 0) {
-        ctx.fillStyle = "#c8963c";
-        ctx.fillText("_=_", q.x, q.y - 8);
-        ctx.fillText("|$|", q.x, q.y + 2);
-        if ((s.t + q.x * 0.01) % 1.8 < 0.25) {
-          ctx.fillStyle = "#d9584a";
-          ctx.fillText(". .", q.x, q.y - 3);
-        }
-      } else {
-        const chew = q.mode === 1 ? 0 : Math.floor(s.t * 8) % 2 * 3;
-        const j = q.mode === 1 ? Math.sin(s.t * 80) * 2 : 0;
-        ctx.fillStyle = "#c8963c";
-        ctx.fillText("_=_", q.x + j, q.y - 14 - chew);
-        ctx.fillText("|$|", q.x + j, q.y + 7);
-        ctx.fillStyle = "#d9584a";
-        ctx.fillText("o o", q.x + j, q.y - 19 - chew);
-        ctx.fillText("VVVV", q.x + j, q.y - 6 - chew);
-        ctx.fillText("^^^^", q.x + j, q.y + 1);
-      }
-    }
+for (const q of s.mimics) {
+if (q.y > 690 || Math.abs(q.x - cam.x - 240) > 270) continue;
+if (q.out) {
+ctx.fillStyle = "#8a4a44";
+ctx.fillText("_x_x_", q.x, q.y);
+} else if (q.mode === 0) {
+ctx.fillStyle = "#c8963c";
+ctx.fillText("_=_", q.x, q.y - 8);
+ctx.fillText("|$|", q.x, q.y + 2);
+if ((s.t + q.x * 0.01) % 1.8 < 0.25) {
+ctx.fillStyle = "#d9584a";
+ctx.fillText(". .", q.x, q.y - 3);
+}
+} else {
+const chew = q.mode === 1 ? 0 : Math.floor(s.t * 8) % 2 * 3;
+const j = q.mode === 1 ? Math.sin(s.t * 80) * 2 : 0;
+ctx.fillStyle = "#c8963c";
+ctx.fillText("_=_", q.x + j, q.y - 14 - chew);
+ctx.fillText("|$|", q.x + j, q.y + 7);
+ctx.fillStyle = "#d9584a";
+ctx.fillText("o o", q.x + j, q.y - 19 - chew);
+ctx.fillText("VVVV", q.x + j, q.y - 6 - chew);
+ctx.fillText("^^^^", q.x + j, q.y + 1);
+}
+}
 
     ctx.fillStyle = "#9ccc65";
     for (const g of s.grass) {
@@ -2216,9 +2230,11 @@ ctx.fillText("' '", x + j, y + 2);
 
     ctx.fillStyle = "#6ea8dc";
     for (let i = 0; i < 4; i++) ctx.fillText("|", s.fx - 8, s.fy + 4 - i * 12);
-    const wave = Math.sin(s.t * 6) * 2;
-    if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
-    else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
+const wave = Math.sin(s.t * 6) * 2;
+if (s.won) ctx.fillText("#GOAT#>", s.fx + 18 + wave, s.fy + 4 - s.raise * 36);
+else ctx.fillText("###>", s.fx + 6 + wave, s.fy - 32);
+const ring2 = (s.t - s.wonAt) * 300;
+if (s.won && ring2 < 210) for (let i = 0; i < 16; i++) ctx.fillText("*", s.fx + Math.cos(i * 0.39) * ring2, s.fy - 14 + Math.sin(i * 0.39) * ring2);
 
     ctx.fillStyle = "#d9584a";
     for (const k of s.candles) {
@@ -2316,32 +2332,32 @@ ctx.fillText("' '", x + j, y + 2);
     }
 
     ctx.font = "bold 12px monospace";
-    for (const f of s.fish) {
-      if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
-      const c = fishClock(f, s.t);
-      if (f.out) {
-        ctx.fillStyle = "#8a4a44";
-        ctx.fillText(f.vx > 0 ? "><((x>" : "<x))><", f.x, f.y);
-        continue;
-      }
-      ctx.fillStyle = "#8ca3ba";
-      ctx.fillText(Math.floor(s.t * 3) % 2 ? "~ ~ ~" : " ~ ~ ", f.x, f.lip + 22);
-      ctx.fillStyle = "#d9584a";
-      if (c >= 1.6 && c < 2.1) {
-        const rise = (c - 1.6) * 30;
-        ctx.fillText("o", f.x - 9, f.lip + 16 - rise);
-        ctx.fillText(".", f.x + 3, f.lip + 10 - rise);
-        ctx.fillText("o", f.x + 11, f.lip + 20 - rise);
-        if (Math.floor(s.t * 12) % 2 === 0) ctx.fillText("!", f.x, f.lip - 10);
-      } else if (c >= 2.1) {
-        const up = c < 2.65;
-        const wag = Math.floor(s.t * 14) % 2 ? 2 : -2;
-        ctx.fillText(up ? "/^\\" : ">v<", f.x + (up ? 0 : wag), f.y - 13);
-        ctx.fillText(up ? "|o|" : "|%|", f.x, f.y - 4);
-        ctx.fillText(up ? "|%|" : "|o|", f.x, f.y + 5);
-        ctx.fillText(up ? ">^<" : "\\v/", f.x + (up ? wag : 0), f.y + 14);
-      }
-    }
+for (const f of s.fish) {
+if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
+const c = fishClock(f, s.t);
+if (f.out) {
+ctx.fillStyle = "#8a4a44";
+ctx.fillText(f.vx > 0 ? "><((x>" : "<x))><", f.x, f.y);
+continue;
+}
+ctx.fillStyle = "#8ca3ba";
+ctx.fillText(Math.floor(s.t * 3) % 2 ? "~ ~ ~" : " ~ ~ ", f.x, f.lip + 22);
+ctx.fillStyle = "#d9584a";
+if (c >= 1.6 && c < 2.1) {
+const rise = (c - 1.6) * 30;
+ctx.fillText("o", f.x - 9, f.lip + 16 - rise);
+ctx.fillText(".", f.x + 3, f.lip + 10 - rise);
+ctx.fillText("o", f.x + 11, f.lip + 20 - rise);
+if (Math.floor(s.t * 12) % 2 === 0) ctx.fillText("!", f.x, f.lip - 10);
+} else if (c >= 2.1) {
+const up = c < 2.65;
+const wag = Math.floor(s.t * 14) % 2 ? 2 : -2;
+ctx.fillText(up ? "/^\\" : ">v<", f.x + (up ? 0 : wag), f.y - 13);
+ctx.fillText(up ? "|o|" : "|%|", f.x, f.y - 4);
+ctx.fillText(up ? "|%|" : "|o|", f.x, f.y + 5);
+ctx.fillText(up ? ">^<" : "\\v/", f.x + (up ? wag : 0), f.y + 14);
+}
+}
 
     for (const w of s.birds) {
       if (w.y > 690 || Math.abs(w.x - cam.x - 240) > 270) continue;
