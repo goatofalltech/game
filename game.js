@@ -901,6 +901,23 @@ ROCKIN.push("#686470");
 HINTS[21] = [170, "no rock ahead. jump, then horns."];
 HINTS[0] = [110, "in the air, horn a wall. kick off."];
 
+const tumble = (kit, s, f, dt) => {
+const under = Math.floor((f.y + 11) / T);
+if ((f.hops || 0) < 3 && f.vy > 0 && f.y + 11 - f.vy * dt <= under * T + 2 && solid(s, Math.floor(f.x / T), under)) {
+f.y = under * T - 11;
+f.vy *= -0.7;
+f.hops = (f.hops || 0) + 1;
+kit.beep(140, 40);
+}
+if (!s.alive || s.won) return;
+for (const q of s.foes.concat(s.birds, s.wicks)) {
+if (q === f || q.out || q.armor > 0 || Math.abs(q.x - f.x) > 24 || Math.abs(q.y - f.y) > 24) continue;
+q.out = true; q.vx = f.vx; q.vy = -280; s.score += 20;
+burst(kit, s, q.x, q.y, 12, "*", "#e8a050", 280);
+say(s, "they do my work.");
+}
+};
+
 const turnOver = (kit, s, q) => {
   q.cool = 0.6;
   s.up = !s.up;
@@ -979,7 +996,7 @@ fishHint: false, downed: 0, chain: 0, chainT: 0, shieldHint: false, deadAt: 0,
     for (const a of SNIPERS[level]) s.foes.push({ x: a[0] * T + 12, y: a[1] * T - 11, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: 0, turn: 0, ding: 0, bot: 1, t: 1 });
     s.bubbles = (BUBBLES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1], t: 0, used: false }));
     s.swing = -1;
-    s.smack = null;
+
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
 
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
@@ -1040,6 +1057,7 @@ q.y += q.vy * dt;
         f.vy += 900 * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
+        tumble(kit, s, f, dt);
       }
     }
     for (const w of s.birds) {
@@ -2058,9 +2076,6 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.chain = (s.chainT > 0 ? s.chain : 0) + downed - s.downed;
       s.downed = downed;
       s.chainT = 2;
-const cam = camera(s);
-s.smack = { at: s.t, x: p.x - cam.x, y: p.y - cam.y };
-kit.beep(95, 130);
 if (downed >= s.nextCarrot) {
 s.nextCarrot = downed + 3;
 s.hungry = 6;
@@ -2492,6 +2507,12 @@ ctx.fillText("'@@'", b.x, b.y + 17);
     for (const f of s.foes) {
       if (f.y > 690 || Math.abs(f.x - cam.x - 240) > 270) continue;
       const step = Math.floor(s.t * 6) % 2;
+      ctx.save();
+      if (f.out) {
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.x / 18);
+        ctx.translate(-f.x, -f.y);
+      }
       ctx.fillStyle = f.stun > 0 || f.out ? "#8a4a44" : "#d9584a";
       ctx.fillText(f.bot ? (f.t < 0.8 && !f.out ? "(!)" : " . ") : "n___n", f.x, f.y - 11);
       ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.bot ? (f.dir > 0 ? "[_o]=-" : "-=[o_]") : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
@@ -2509,7 +2530,7 @@ ctx.fillText("'@@'", b.x, b.y + 17);
         if (f.ding > 0) ctx.fillText("CLANG", f.x, f.y - 24);
         ctx.font = "bold 10px monospace";
       }
-
+      ctx.restore();
     }
 
     ctx.font = "bold 12px monospace";
@@ -2724,14 +2745,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
 }
 
     ctx.font = "bold 12px monospace";
-    for (const q of s.kicks) {
-      const age = s.t - q.t;
-      if (age > 5) continue;
-      ctx.fillStyle = age < 0.4 ? "#f4e2b0" : "#8f8b7c";
-      ctx.fillText(q.side > 0 ? "//" : "\\\\", q.x, q.y - 4);
-      ctx.fillText(q.side > 0 ? "//" : "\\\\", q.x, q.y + 7);
-      if (age < 0.25) ctx.fillText("* * *", q.x - q.side * 8, q.y + 17);
-    }
+
     for (const b of s.bits) {
       ctx.fillStyle = b.col;
       ctx.fillText(b.ch, b.x, b.y);
@@ -2742,22 +2756,7 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
     }
     ctx.restore();
 
-const hit = s.smack, age = hit ? s.t - hit.at : 2;
-if (age < 1.6) {
-const u = Math.min(1, age * 4);
-ctx.save();
-ctx.textAlign = "center";
-ctx.textBaseline = "middle";
-ctx.globalAlpha = Math.min(0.8, 3.2 - age * 2);
-ctx.translate(hit.x + (370 - hit.x) * u, hit.y + (170 - hit.y) * u + Math.max(0, age - 0.6) * 90);
-ctx.rotate((1 - u) * 5);
-ctx.font = "bold 26px monospace";
-ctx.fillStyle = "#d9584a";
-ctx.fillText("\\ | /", 0, -23);
-ctx.fillText("-(x.x)-", 0, 0);
-ctx.fillText("/ | \\", 0, 23);
-ctx.restore();
-}
+
 
     ctx.save();
     ctx.font = "bold 14px monospace";
