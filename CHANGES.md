@@ -1,5 +1,9 @@
 # What changed
 
+## Version 56, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: horn a rock wall in mid air and i kick off it. the wall works for me now.
+
 ## Version 55, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of empty air. jump, horn, and rock appears. i write my own footing.
