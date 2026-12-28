@@ -1,5 +1,9 @@
 # What changed
 
+## Version 54, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: the reds i throw now hit your screen. wipe it yourself.
+
 ## Version 53, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: the reds carry carrots now. i take one and the tins walk to me. carrying is over.
