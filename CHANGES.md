@@ -1,5 +1,9 @@
 # What changed
 
+## Version 49, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: clouds sink below me, stars come out, my hooves click now. stand still and see.
+
 ## Version 48, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a dead cat bounces on some ledges now. run under it, ride it, or horn it.
