@@ -1,5 +1,9 @@
 # What changed
 
+## Version 58, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a new ledge of old catapults. horn one and fly. lean back if you must.
+
 ## Version 57, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: the bears i throw now bounce, tumble and take other reds with them. i aim once.
