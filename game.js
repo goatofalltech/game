@@ -424,6 +424,7 @@ const stakeMap = () => {
 
 const BRIDGES = { 13: [[11, 18, 14, 26, 19], [38, 18, 41, 54, 19], [66, 16, 69, 82, 17]] };
 
+
 const BURN_WAIT = 1.6, BURN = 105;
 
 
@@ -466,7 +467,7 @@ const HINTS = { 5: [340, "wait for the wind. then jump."], 7: [250, "ice. charge
 
 
 const moon = (ctx, s) => {
-ctx.fillStyle = "#8a8674";
+ctx.fillStyle = s.won ? "#6ea8dc" : s.alive ? "#8a8674" : "#d9584a";
 ["  .-.", " /  |", "|   |", " \\  |", "  '-'"].forEach((t, i) => ctx.fillText(t, 400 - s.level * 20, 90 + s.level * 5 + i * 11));
 };
 
@@ -568,6 +569,7 @@ f.out = true; f.vx = f.x < k.x ? -vx : vx; f.vy = vy; s.score += points;
 blow(s.foes, 52, 240, -420, 25);
 blow(s.birds, 64, 200, -360, 30);
 blow(s.wicks, 64, 0, -310, 35);
+
 for (let c = Math.floor((k.x - 44) / T); c <= Math.floor((k.x + 44) / T); c++) {
 for (let r = Math.floor((k.y - 30) / T); r <= Math.floor((k.y + 8) / T); r++) {
 if (tileAt(s, c, r) === "%") breakLoose(kit, s, c, r);
@@ -931,6 +933,7 @@ const game = {
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
     s.slabs = (SLABS[level] || []).map(a => ({ col: a[0], row: a[1], h: a[2], x: (a[0] + 1) * T, ang: 0, w: 0, down: false }));
     s.runners = [{ x: RUNNERS[level][0] * T + 12, y: RUNNERS[level][1] * T + 13, got: false }];
+
     this.s = s;
   },
 
@@ -970,7 +973,7 @@ const game = {
           burst(kit, s, s.fx - 40 - i * 30, s.fy + 10, 5, ".", "#e8e4d8", 100);
         }
       }
-      for (const b of s.bits) if (s.stop <= 0 && b.t <= 0) b.t = 0;
+
       if (s.winT < 1.2) s.winT += dt;
 
     }
@@ -1874,6 +1877,7 @@ if ((s.charge > 0 && dx < 30 && Math.abs(dy) < 28) || (s.dive && dx < 24 && dy >
 else if (q.mode === 2 && dx < 18 && Math.abs(dy) < 22) hurt(kit, s);
 }
 
+
 for (const q of s.runners) {
 if (q.got) continue;
 const side = q.x < p.x ? -1 : 1, high = Math.abs(q.y - p.y);
@@ -2254,6 +2258,7 @@ ctx.fillText("VVVV", q.x + j, q.y - 6 - chew);
 ctx.fillText("^^^^", q.x + j, q.y + 1);
 }
 }
+
 
 for (const q of s.runners) {
 if (q.got || Math.abs(q.x - cam.x - 240) > 270) continue;
