@@ -984,6 +984,7 @@ words: "", wordT: 0, gone: {}, crumb: {}, bits: [], kids: 0, up: false, moons: [
     for (const a of SNIPERS[level]) s.foes.push({ x: a[0] * T + 12, y: a[1] * T - 11, dir: -1, stun: 0, out: false, vx: 0, vy: 0, armor: 0, turn: 0, ding: 0, bot: 1, t: 1 });
     s.bubbles = (BUBBLES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1], t: 0, used: false }));
     s.swing = -1;
+    s.smack = null;
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
 
     s.drafts = (DRAFTS[level] || []).map(a => ({ x: a[0] * T + 12, top: a[1], off: a[2], paid: false }));
@@ -1038,6 +1039,7 @@ q.y += q.vy * dt;
       b.y += b.vy * dt;
     }
     s.bits = s.bits.filter(b => b.t > 0);
+
     for (const f of s.foes) {
       if (f.out && f.y < 700) {
         f.vy += 900 * dt;
@@ -2026,6 +2028,9 @@ s.slugs = s.slugs.filter(b => b.t > 0);
       s.chain = (s.chainT > 0 ? s.chain : 0) + downed - s.downed;
       s.downed = downed;
       s.chainT = 2;
+const cam = camera(s);
+s.smack = { at: s.t, x: p.x - cam.x, y: p.y - cam.y };
+kit.beep(95, 130);
 if (downed >= s.nextCarrot) {
 s.nextCarrot = downed + 3;
 s.hungry = 6;
@@ -2207,40 +2212,37 @@ ctx.fillStyle = "#e8a050";
 ctx.fillText("\\_/V\\_/", q.x, 524);
 }
 
-    s.mirrors.forEach((q, i) => {
-      ctx.fillStyle = q.cool > 0 ? "#ffffff" : MIRRORINK[i];
-      const glass = Math.floor(s.t * 4) % 2 ? "|/ |" : "| /|";
-      for (const [x, y] of [[q.ax, q.ay], [q.bx, q.by]]) {
-        ctx.fillText(".==.", x, y - 12);
-        ctx.fillText(glass, x, y - 3);
-        ctx.fillText(glass, x, y + 6);
-        ctx.fillText("'=='", x, y + 13);
-        ctx.fillText("123"[i], x, y - 23);
-      }
-    });
-
-    ctx.fillStyle = "#c8963c";
-    for (const q of s.moons) {
-      if (Math.abs(q.x - cam.x - 240) > 270) continue;
-      const glow = Math.floor(s.t * 3 + q.x) % 2;
-      ctx.fillStyle = q.cool > 0 ? "#6d6a60" : "#e8ecf8";
-      ctx.fillText(".--.", q.x, q.y - 9);
-      ctx.fillText(glow ? "( C )" : "( C*)", q.x, q.y);
-      ctx.fillText("'--'", q.x, q.y + 9);
-      ctx.fillStyle = "#6ea8dc";
-      ctx.fillText(s.up ? "v" : "^", q.x, q.y + (s.up ? 20 : -20) + glow * 2);
-    }
-
-    for (const q of s.bells) {
-      if (Math.abs(q.x - cam.x - 240) > 270) continue;
-      const j = q.cool > 0 ? Math.sin(s.t * 40) * q.cool * 10 : 0;
-      ctx.fillStyle = "#e8e4d8";
-      ctx.fillText("_|_", q.x, q.y - 10);
-      ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
-      ctx.fillText("/ \\", q.x + j * 0.5, q.y - 1);
-      ctx.fillText("(___)", q.x + j, q.y + 6);
-      ctx.fillText("o", q.x - j, q.y + 11);
-    }
+s.mirrors.forEach((q, i) => {
+ctx.fillStyle = q.cool > 0 ? "#ffffff" : MIRRORINK[i];
+const glass = Math.floor(s.t * 4) % 2 ? "|/ |" : "| /|";
+for (const [x, y] of [[q.ax, q.ay], [q.bx, q.by]]) {
+ctx.fillText(".==.", x, y - 12);
+ctx.fillText(glass, x, y - 3);
+ctx.fillText(glass, x, y + 6);
+ctx.fillText("'=='", x, y + 13);
+ctx.fillText("123"[i], x, y - 23);
+}
+});
+for (const q of s.moons) {
+if (Math.abs(q.x - cam.x - 240) > 270) continue;
+const glow = Math.floor(s.t * 3 + q.x) % 2;
+ctx.fillStyle = q.cool > 0 ? "#6d6a60" : "#e8ecf8";
+ctx.fillText(".--.", q.x, q.y - 9);
+ctx.fillText(glow ? "( C )" : "( C*)", q.x, q.y);
+ctx.fillText("'--'", q.x, q.y + 9);
+ctx.fillStyle = "#6ea8dc";
+ctx.fillText(s.up ? "v" : "^", q.x, q.y + (s.up ? 20 : -20) + glow * 2);
+}
+for (const q of s.bells) {
+if (Math.abs(q.x - cam.x - 240) > 270) continue;
+const j = q.cool > 0 ? Math.sin(s.t * 40) * q.cool * 10 : 0;
+ctx.fillStyle = "#e8e4d8";
+ctx.fillText("_|_", q.x, q.y - 10);
+ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
+ctx.fillText("/ \\", q.x + j * 0.5, q.y - 1);
+ctx.fillText("(___)", q.x + j, q.y + 6);
+ctx.fillText("o", q.x - j, q.y + 11);
+}
 
 
 
@@ -2346,34 +2348,31 @@ ctx.fillText("horns >>", q.x + 48, q.y + 36);
       if (Math.floor(s.t * 3) % 2 === 0) ctx.fillText("*", g.x + sway, g.y - 11);
     }
 
-    ctx.font = "bold 12px monospace";
-    for (const b of s.bubbles) {
-      if (Math.abs(b.x - cam.x - 240) > 270) continue;
-      if (b.t > 0) {
-        ctx.fillStyle = "#586080";
-        ctx.fillText("'  .  '", b.x, b.y + 12);
-        continue;
-      }
-      const wob = Math.sin(s.t * 4 + b.x) * 1.5;
-      ctx.fillStyle = "#e8f6ff";
-      ctx.fillText(".-~~~-.", b.x, b.y + 3);
-      ctx.fillStyle = "#8cc8e0";
-      ctx.fillText("( °   )", b.x + wob, b.y + 12);
-      ctx.fillText("'-...-'", b.x, b.y + 21);
-    }
-
-    ctx.font = "bold 12px monospace";
-    for (let i = 0; i < s.ropes.length; i++) {
-      const q = s.ropes[i];
-      if (Math.abs(q.x - cam.x - 240) > 360) continue;
-      const a = swingAt(s, q);
-      ctx.fillStyle = "#e8e4d8";
-      ctx.fillText("=[@]=", q.x, q.y);
-      ctx.fillStyle = "#c9a06b";
-      for (let d = 12; d < q.len - 6; d += 11) ctx.fillText(d % 2 ? "$" : "8", q.x + Math.sin(a) * d, q.y + Math.cos(a) * d);
-      ctx.fillStyle = s.swing !== i && Math.floor(s.t * 4) % 2 === 0 ? "#f4f0e4" : "#c9a06b";
-      ctx.fillText("(@)", q.x + Math.sin(a) * q.len, q.y + Math.cos(a) * q.len);
-    }
+for (const b of s.bubbles) {
+if (Math.abs(b.x - cam.x - 240) > 270) continue;
+if (b.t > 0) {
+ctx.fillStyle = "#586080";
+ctx.fillText("'  .  '", b.x, b.y + 12);
+continue;
+}
+const wob = Math.sin(s.t * 4 + b.x) * 1.5;
+ctx.fillStyle = "#e8f6ff";
+ctx.fillText(".-~~~-.", b.x, b.y + 3);
+ctx.fillStyle = "#8cc8e0";
+ctx.fillText("( °   )", b.x + wob, b.y + 12);
+ctx.fillText("'-...-'", b.x, b.y + 21);
+}
+for (let i = 0; i < s.ropes.length; i++) {
+const q = s.ropes[i];
+if (Math.abs(q.x - cam.x - 240) > 360) continue;
+const a = swingAt(s, q);
+ctx.fillStyle = "#e8e4d8";
+ctx.fillText("=[@]=", q.x, q.y);
+ctx.fillStyle = "#c9a06b";
+for (let d = 12; d < q.len - 6; d += 11) ctx.fillText(d % 2 ? "$" : "8", q.x + Math.sin(a) * d, q.y + Math.cos(a) * d);
+ctx.fillStyle = s.swing !== i && Math.floor(s.t * 4) % 2 === 0 ? "#f4f0e4" : "#c9a06b";
+ctx.fillText("(@)", q.x + Math.sin(a) * q.len, q.y + Math.cos(a) * q.len);
+}
 
     ctx.fillStyle = "#6ea8dc";
     for (let i = 0; i < 4; i++) ctx.fillText("|", s.fx - 8, s.fy + 4 - i * 12);
@@ -2586,25 +2585,25 @@ ctx.fillText("\\___/", q.x, q.y + 7);
 }
 }
 
-    if (s.level === 12) {
-      const e = s.echo;
-      ctx.font = "bold 12px monospace";
-      ctx.fillStyle = "#d9584a";
-      for (let i = 12; i < s.trail.length; i += 12) ctx.fillText(".", s.trail[i][0], s.trail[i][1] + 12);
-      if (e.live) {
-        ctx.save();
-        ctx.globalAlpha = 0.4;
-        ctx.translate(e.x, e.y);
-        if (e.dir < 0) ctx.scale(-1, 1);
-        kit.body(ctx, e.ground ? "w" + (Math.floor(s.t * 11) % 4) : "jump", 1.9);
-        ctx.restore();
-        ctx.fillStyle = "#d9584a";
-        for (let i = 0; i < 6; i++) {
-          const a = i * 1.047 - s.t * 4;
-          ctx.fillText(i % 2 ? "x" : "%", e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18);
-        }
-      }
-    }
+if (s.level === 12) {
+const e = s.echo;
+ctx.font = "bold 12px monospace";
+ctx.fillStyle = "#d9584a";
+for (let i = 12; i < s.trail.length; i += 12) ctx.fillText(".", s.trail[i][0], s.trail[i][1] + 12);
+if (e.live) {
+ctx.save();
+ctx.globalAlpha = 0.4;
+ctx.translate(e.x, e.y);
+if (e.dir < 0) ctx.scale(-1, 1);
+kit.body(ctx, e.ground ? "w" + (Math.floor(s.t * 11) % 4) : "jump", 1.9);
+ctx.restore();
+ctx.fillStyle = "#d9584a";
+for (let i = 0; i < 6; i++) {
+const a = i * 1.047 - s.t * 4;
+ctx.fillText(i % 2 ? "x" : "%", e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18);
+}
+}
+}
 
     if (s.charge > 0) {
       ctx.fillStyle = "#e8e4d8";
@@ -2652,14 +2651,14 @@ if (u >= 1) ctx.fillText("no." + (i + 1), x, y - 17 - (i % 2) * 10);
     ctx.font = "bold 12px monospace";
 
 
-    if (s.shield) {
-      ctx.font = "bold 12px monospace";
-      ctx.fillStyle = "#9ccc65";
-      for (let i = 0; i < 3; i++) {
-        const a = s.t * 3 + i * 2.1;
-        ctx.fillText("\"", p.x + Math.cos(a) * 23, p.y + Math.sin(a) * 19);
-      }
-    }
+if (s.shield) {
+ctx.font = "bold 12px monospace";
+ctx.fillStyle = "#9ccc65";
+for (let i = 0; i < 3; i++) {
+const a = s.t * 3 + i * 2.1;
+ctx.fillText("\"", p.x + Math.cos(a) * 23, p.y + Math.sin(a) * 19);
+}
+}
 
 if (s.level === 11) {
 ctx.font = "bold 12px monospace";
@@ -2696,6 +2695,23 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
     }
     ctx.restore();
 
+const hit = s.smack, age = hit ? s.t - hit.at : 2;
+if (age < 1.6) {
+const u = Math.min(1, age * 4);
+ctx.save();
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.globalAlpha = Math.min(0.8, 3.2 - age * 2);
+ctx.translate(hit.x + (370 - hit.x) * u, hit.y + (170 - hit.y) * u + Math.max(0, age - 0.6) * 90);
+ctx.rotate((1 - u) * 5);
+ctx.font = "bold 26px monospace";
+ctx.fillStyle = "#d9584a";
+ctx.fillText("\\ | /", 0, -23);
+ctx.fillText("-(x.x)-", 0, 0);
+ctx.fillText("/ | \\", 0, 23);
+ctx.restore();
+}
+
     ctx.save();
     ctx.font = "bold 14px monospace";
     ctx.textBaseline = "top";
@@ -2717,24 +2733,24 @@ ctx.fillText("carrot " + "|".repeat(Math.ceil(s.hungry)), 12, 50);
       ctx.fillText("\\|/ grass", 240, 12);
     }
 
-    if (s.level === 11) {
-      const rows = Math.max(0, Math.floor((s.tide - p.y - 15) / T));
-      ctx.textAlign = "center";
-      ctx.fillStyle = s.tideHold > 0 ? "#6ea8dc" : "#d9584a";
-      ctx.fillText(s.tideHold > 0 ? "tide waits" : "tide " + rows + " below", 240, 32);
-    }
-    if (s.level === 9) {
-      ctx.textAlign = "center";
-      ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
-      ctx.fillText(s.flip ? "{ violet stands }" : "[ green stands ]", 240, 32);
-    }
-    if (s.level === 5) {
-      const blowing = gustOn(s.level, s.t);
-      const soon = !blowing && s.t % 4 >= 1.3;
-      ctx.textAlign = "center";
-      ctx.fillStyle = blowing ? "#e4eef6" : "#8ca3ba";
-      ctx.fillText(blowing ? "wind >>>>>" : soon ? (Math.floor(s.t * 8) % 2 ? "wind >" : "wind  ") : "still air", 240, 32);
-    }
+if (s.level === 11) {
+const rows = Math.max(0, Math.floor((s.tide - p.y - 15) / T));
+ctx.textAlign = "center";
+ctx.fillStyle = s.tideHold > 0 ? "#6ea8dc" : "#d9584a";
+ctx.fillText(s.tideHold > 0 ? "tide waits" : "tide " + rows + " below", 240, 32);
+}
+if (s.level === 9) {
+ctx.textAlign = "center";
+ctx.fillStyle = s.flip ? "#d0aef0" : "#a8d890";
+ctx.fillText(s.flip ? "{ violet stands }" : "[ green stands ]", 240, 32);
+}
+if (s.level === 5) {
+const blowing = gustOn(s.level, s.t);
+const soon = !blowing && s.t % 4 >= 1.3;
+ctx.textAlign = "center";
+ctx.fillStyle = blowing ? "#e4eef6" : "#8ca3ba";
+ctx.fillText(blowing ? "wind >>>>>" : soon ? (Math.floor(s.t * 8) % 2 ? "wind >" : "wind  ") : "still air", 240, 32);
+}
     ctx.textAlign = "right";
     ctx.fillStyle = "#6ea8dc";
     ctx.fillText(this.levels[s.level].name, 468, 12);
