@@ -1,5 +1,9 @@
 # What changed
 
+## Version 38, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a rug moved in under my hooves. it pulls. i horn it, and the pulling is mine.
+
 ## Version 37, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: there is gold in my steps now. ram it until it pays out. walls thud back.
