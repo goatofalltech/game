@@ -1,5 +1,9 @@
 # What changed
 
+## Version 41, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: ram the flag with your horns. the sky makes a fuss. i allow it.
+
 ## Version 40, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: some tins have teeth now. they wait among the real ones. i horn them first.
