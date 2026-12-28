@@ -1,5 +1,9 @@
 # What changed
 
+## Version 53, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: the reds carry carrots now. i take one and the tins walk to me. carrying is over.
+
 ## Version 52, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of mirror posts. horn one and i am at its twin. walking is for others.
