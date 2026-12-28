@@ -1,5 +1,9 @@
 # What changed
 
+## Version 48, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: a dead cat bounces on some ledges now. run under it, ride it, or horn it.
+
 ## Version 47, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: my kids hop to the flag now. leave nothing behind and more of them come.
