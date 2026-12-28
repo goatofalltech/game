@@ -385,6 +385,22 @@ const echoMap = () => {
 
 const LATE = 96;
 
+const TRAPS = { 0: [[37, 18]], 1: [[26, 16]], 7: [[49, 17]], 8: [[36, 11]], 12: [[63, 16]], 16: [[95, 16]] };
+
+const bite = (kit, s, q) => {
+  q.out = true;
+  q.vx = s.p.dir * 260;
+  q.vy = -330;
+  s.score += 30;
+  s.shake = Math.max(s.shake, 0.25);
+  s.stop = 0.08;
+  burst(kit, s, q.x, q.y, 12, "v", "#e8e4d8", 260);
+  burst(kit, s, q.x, q.y, 8, "$", "#c8963c", 220);
+  say(s, "i am the one who eats.");
+  kit.beep(1100, 40);
+  kit.beep(120, 130);
+};
+
 
 const stakeMap = () => {
   const g = blank(100);
@@ -759,6 +775,9 @@ const slam = (kit, s) => {
     if (ch === "%") breakLoose(kit, s, c, under);
     if (ch === "~") s.crumb[c + "," + under] = 0.02;
   }
+  for (const q of s.mimics) {
+    if (!q.out && Math.abs(q.x - p.x) < 56 && Math.abs(q.y - p.y) < 22) bite(kit, s, q);
+  }
   for (const q of s.bells) {
     if (q.cool <= 0 && Math.abs(q.x - p.x) < 40 && Math.abs(q.y - p.y) < 30) ring(kit, s, q);
   }
@@ -924,6 +943,7 @@ const game = {
     s.bubbles = (BUBBLES[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1], t: 0, used: false }));
     s.swing = -1;
     s.ropes = (ROPES[level] || []).map(a => ({ x: a[0] * T, y: a[1] * T, len: a[2], off: a[3], grip: a[2], cool: 0, paid: false }));
+    s.mimics = (TRAPS[level] || []).map(a => ({ x: a[0] * T + 12, y: a[1] * T + 14, mode: 0, t: 0, dir: -1, out: false, vx: 0, vy: 0 }));
     this.s = s;
   },
 
@@ -958,6 +978,13 @@ const game = {
         f.vy += 900 * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
+      }
+    }
+    for (const q of s.mimics) {
+      if (q.out && q.y < 700) {
+        q.vy += 900 * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
       }
     }
     for (const b of s.bits) {
@@ -1793,6 +1820,29 @@ hurt(kit, s);
 }
 }
 
+for (const q of s.mimics) {
+if (q.out) continue;
+const dx = Math.abs(q.x - p.x), dy = q.y - p.y;
+if (q.mode === 0) {
+if (dx < 100 && Math.abs(dy) < 48) {
+q.mode = 1;
+q.t = 0.45;
+say(s, "that tin has teeth.");
+kit.beep(1180, 40);
+kit.beep(140, 120);
+}
+} else if (q.mode === 1) {
+q.t -= dt;
+if (q.t <= 0) { q.mode = 2; kit.beep(95, 90); }
+} else {
+q.dir = p.x > q.x ? 1 : -1;
+const ahead = Math.floor((q.x + q.dir * 12) / T), row = Math.floor(q.y / T);
+if (dx > 4 && dx < 140 && !solid(s, ahead, row) && solid(s, ahead, row + 1)) q.x += q.dir * 30 * dt;
+}
+if ((s.charge > 0 && dx < 30 && Math.abs(dy) < 28) || (s.dive && dx < 24 && dy > -4 && dy < 34)) bite(kit, s, q);
+else if (q.mode === 2 && dx < 18 && Math.abs(dy) < 22) hurt(kit, s);
+}
+
 if (s.level === 12 && s.alive) {
 const e = s.echo;
 if (!e.awake && p.x > 230) {
@@ -1874,7 +1924,7 @@ kit.beep(130, 110);
 s.slugs = s.slugs.filter(b => b.t > 0);
 
     const out = a => a.filter(f => f.out).length;
-    const downed = out(s.foes) + out(s.birds) + out(s.wicks) + out(s.fish);
+    const downed = out(s.foes) + out(s.birds) + out(s.wicks) + out(s.fish) + out(s.mimics);
     s.chainT = Math.max(0, s.chainT - dt);
     if (downed > s.downed) {
       s.chain = (s.chainT > 0 ? s.chain : 0) + downed - s.downed;
@@ -2099,6 +2149,32 @@ ctx.fillText("' '", x + j, y + 2);
 
 
 
+
+    for (const q of s.mimics) {
+      if (q.y > 690 || Math.abs(q.x - cam.x - 240) > 270) continue;
+      if (q.out) {
+        ctx.fillStyle = "#8a4a44";
+        ctx.fillText("_x_x_", q.x, q.y);
+      } else if (q.mode === 0) {
+        ctx.fillStyle = "#c8963c";
+        ctx.fillText("_=_", q.x, q.y - 8);
+        ctx.fillText("|$|", q.x, q.y + 2);
+        if ((s.t + q.x * 0.01) % 1.8 < 0.25) {
+          ctx.fillStyle = "#d9584a";
+          ctx.fillText(". .", q.x, q.y - 3);
+        }
+      } else {
+        const chew = q.mode === 1 ? 0 : Math.floor(s.t * 8) % 2 * 3;
+        const j = q.mode === 1 ? Math.sin(s.t * 80) * 2 : 0;
+        ctx.fillStyle = "#c8963c";
+        ctx.fillText("_=_", q.x + j, q.y - 14 - chew);
+        ctx.fillText("|$|", q.x + j, q.y + 7);
+        ctx.fillStyle = "#d9584a";
+        ctx.fillText("o o", q.x + j, q.y - 19 - chew);
+        ctx.fillText("VVVV", q.x + j, q.y - 6 - chew);
+        ctx.fillText("^^^^", q.x + j, q.y + 1);
+      }
+    }
 
     ctx.fillStyle = "#9ccc65";
     for (const g of s.grass) {
@@ -2523,8 +2599,8 @@ ctx.fillText("\\___/", q.x, q.y + 7);
 
     if (s.won) {
       const top = p.y - cam.y < 240 ? 290 : 64;
-      const reds = s.foes.length + s.birds.length + s.wicks.length + s.fish.length;
-      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length;
+      const reds = s.foes.length + s.birds.length + s.wicks.length + s.fish.length + s.mimics.length;
+      const down = s.foes.filter(f => f.out).length + s.birds.filter(w => w.out).length + s.wicks.filter(w => w.out).length + s.fish.filter(f => f.out).length + s.mimics.filter(q => q.out).length;
       const clean = s.eaten === s.tins.length;
       ctx.fillStyle = "#141413";
       ctx.fillRect(36, top, 408, 118);
