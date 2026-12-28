@@ -1206,6 +1206,7 @@ kit.beep(150, 90);
     }
 
     if (gustOn(s.level, s.t) && !gustOn(s.level, s.t - dt)) kit.beep(260, 220);
+
     const hint = HINTS[s.level];
     if (hint && !s.hinted && p.x > hint[0]) {
       s.hinted = true;
@@ -1221,6 +1222,12 @@ kit.beep(150, 90);
         if (solid(s, c, r)) {
           p.x = side > 0 ? c * T - 11.01 : (c + 1) * T + 11.01;
           p.vx = 0;
+if (s.charge > 0 && s.ground) {
+p.vx = -side * 100;
+s.shake = 0.14;
+burst(kit, s, p.x + side * 12, p.y - 4, 9, "'", "#e8e4d8", 190);
+kit.beep(75, 70);
+}
           s.charge = 0;
           break;
         }
@@ -1788,33 +1795,33 @@ hurt(kit, s);
 }
 }
 
-    for (const h of s.hens) {
-      if (h.got) continue;
-      const dx = Math.abs(h.x - p.x), dy = Math.abs(h.y - p.y);
-      h.run = dx < 80 && dy < 50;
-      if (h.run) {
-        h.dir = h.x > p.x ? 1 : -1;
-        const ahead = Math.floor((h.x + h.dir * 12) / T), row = Math.floor(h.y / T);
-        if (!solid(s, ahead, row) && solid(s, ahead, row + 1)) h.x += h.dir * 70 * dt;
-      }
-      if (!s.henHint && dx < 110 && dy < 60) {
-        s.henHint = true;
-        say(s, "a chicken. use your horns.");
-        kit.beep(700, 40);
-      }
-      if (s.charge > 0 && dx < 30 && dy < 30) {
-        h.got = true;
-        s.fly = true;
-        s.flaps = true;
-        s.flutter = 1.1;
-        s.score += 15;
-        s.shake = Math.max(s.shake, 0.12);
-        burst(kit, s, h.x, h.y, 16, "'", "#e8e4d8", 220);
-        say(s, "mine now. jump twice.");
-        kit.beep(760, 50);
-        kit.beep(520, 90);
-      }
-    }
+for (const h of s.hens) {
+if (h.got) continue;
+const dx = Math.abs(h.x - p.x), dy = Math.abs(h.y - p.y);
+h.run = dx < 80 && dy < 50;
+if (h.run) {
+h.dir = h.x > p.x ? 1 : -1;
+const ahead = Math.floor((h.x + h.dir * 12) / T), row = Math.floor(h.y / T);
+if (!solid(s, ahead, row) && solid(s, ahead, row + 1)) h.x += h.dir * 70 * dt;
+}
+if (!s.henHint && dx < 110 && dy < 60) {
+s.henHint = true;
+say(s, "a chicken. use your horns.");
+kit.beep(700, 40);
+}
+if (s.charge > 0 && dx < 30 && dy < 30) {
+h.got = true;
+s.fly = true;
+s.flaps = true;
+s.flutter = 1.1;
+s.score += 15;
+s.shake = Math.max(s.shake, 0.12);
+burst(kit, s, h.x, h.y, 16, "'", "#e8e4d8", 220);
+say(s, "mine now. jump twice.");
+kit.beep(760, 50);
+kit.beep(520, 90);
+}
+}
 
 for (const b of s.slugs) {
 b.t -= dt;
@@ -2044,6 +2051,7 @@ ctx.fillText("' '", x + j, y + 2);
         }
       }
     }
+
 
 
     ctx.fillStyle = "#c8963c";
