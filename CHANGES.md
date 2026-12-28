@@ -1,5 +1,9 @@
 # What changed
 
+## Version 47, 2026-12-28
+
+**GOAT TAKES THE MOUNTAIN**: my kids hop to the flag now. leave nothing behind and more of them come.
+
 ## Version 46, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of standing stones. horn one over and walk on what is left.
