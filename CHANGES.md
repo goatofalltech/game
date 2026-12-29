@@ -1,5 +1,9 @@
 # What changed
 
+## Version 59, 2026-12-29
+
+**GOAT TAKES THE MOUNTAIN**: fell reds in a row and i wear a crown now. it sings. the bears sweat.
+
 ## Version 58, 2026-12-28
 
 **GOAT TAKES THE MOUNTAIN**: a new ledge of old catapults. horn one and fly. lean back if you must.
