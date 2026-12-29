@@ -2118,43 +2118,44 @@ kit.beep(990, 120);
       s.cool = 0;
       s.airUsed = false;
       if (s.chain > 1) s.score += 15 * (s.chain - 1);
-    }
+if (s.chain === 2) { say(s, "crowned. obviously."); kit.beep(1047, 140); }
+}
 
 
 
-    for (const t of s.tins) {
-      if (s.hungry > 0 && !t.got && !t.held) {
-        const far = Math.hypot(p.x - t.x, p.y - t.y);
-        if (far > 1 && far < 130) {
-          const go = Math.min(far, 360 * dt);
-          t.x += (p.x - t.x) / far * go;
-          t.y += (p.y - t.y) / far * go;
-        }
-      }
-      if (t.got || t.held || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
-      gulp(kit, s, t);
-    }
+for (const t of s.tins) {
+if (s.hungry > 0 && !t.got && !t.held) {
+const far = Math.hypot(p.x - t.x, p.y - t.y);
+if (far > 1 && far < 130) {
+const go = Math.min(far, 360 * dt);
+t.x += (p.x - t.x) / far * go;
+t.y += (p.y - t.y) / far * go;
+}
+}
+if (t.got || t.held || Math.abs(t.x - p.x) > 20 || Math.abs(t.y - p.y) > 24) continue;
+gulp(kit, s, t);
+}
 
-    if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
-      s.won = true;
-      s.wonAt = s.t;
-      s.score += 100;
-      p.vx = 0;
-      s.rammed = s.charge > 0 || s.dive;
-      const reds = [s.foes, s.birds, s.wicks, s.fish].flat();
-      s.kids = 1 + (s.eaten === s.tins.length ? 1 : 0) + (reds.every(f => f.out) ? 1 : 0);
-      s.charge = 0;
-      s.dive = false;
-      say(s, "i am here.");
-      burst(kit, s, s.fx, s.fy - 20, 30, "*", "#6ea8dc", 300);
-      kit.beep(660, 260);
+if (s.alive && p.x >= s.fx - 10 && p.y < s.fy + 24 && p.y > s.fy - 130) {
+s.won = true;
+s.wonAt = s.t;
+s.score += 100;
+p.vx = 0;
+s.rammed = s.charge > 0 || s.dive;
+const reds = [s.foes, s.birds, s.wicks, s.fish].flat();
+s.kids = 1 + (s.eaten === s.tins.length ? 1 : 0) + (reds.every(f => f.out) ? 1 : 0);
+s.charge = 0;
+s.dive = false;
+say(s, "i am here.");
+burst(kit, s, s.fx, s.fy - 20, 30, "*", "#6ea8dc", 300);
+kit.beep(660, 260);
 if (s.rammed) {
 s.score += 50;
 s.shake = 0.5;
 say(s, "planted. with the head.");
 kit.beep(55, 300);
 }
-    }
+}
   },
 
   draw(ctx) {
@@ -2553,6 +2554,7 @@ ctx.fillText(Math.floor(s.t * 5) % 2 ? "/ vv \\" : "| vv |", w.x + j, w.y + 9);
       ctx.fillText(f.stun > 0 || f.out ? "(x.x)" : f.bot ? (f.dir > 0 ? "[_o]=-" : "-=[o_]") : f.dir > 0 ? "( oo)" : "(oo )", f.x, f.y - 3);
       ctx.fillText(f.bot ? "[01]" : "(###)", f.x, f.y + 5);
       ctx.fillText(f.bot ? "/ | \\" : step ? "/  \\" : " || ", f.x, f.y + 11);
+
       if (f.bot && f.t < 0.8 && !f.out && f.stun <= 0) for (let i = 2; i < 10; i++) ctx.fillText("-", f.x + f.dir * i * 18, f.y);
       if (f.armor > 0 && !f.out) {
         const x = f.x + f.dir * 15;
@@ -2726,6 +2728,14 @@ ctx.fillText(i % 2 ? "x" : "%", e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18);
     kit.body(ctx, s.alive ? pose : "jump", 1.9);
     ctx.restore();
 
+if (s.alive && s.chain > 1 && s.chainT > 0) {
+const side = s.up ? -1 : 1, cy = p.y - side * 22;
+ctx.font = "bold 12px monospace";
+ctx.fillStyle = "#c8963c";
+ctx.fillText(s.up ? "/VVV\\" : "\\^^^/", p.x + p.dir * 4, cy);
+ctx.fillText("=====", p.x + p.dir * 4, cy + side * 6);
+}
+
 if (s.won) {
 const since = s.t - s.wonAt;
 ctx.font = "bold 10px monospace";
@@ -2793,27 +2803,25 @@ for (let i = 0; i < 7; i++) ctx.fillText("~   ~", cam.x + i * 80 + (k % 2) * 36 
 
 
 
-    ctx.save();
-    ctx.font = "bold 14px monospace";
-    ctx.textBaseline = "top";
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#c8963c";
-    ctx.fillText("score " + s.score, 12, 12);
-    ctx.font = "bold 12px monospace";
-    ctx.fillStyle = s.eaten === s.tins.length ? "#c8963c" : "#8f8b7c";
-    ctx.fillText("tins " + s.eaten + "/" + s.tins.length, 12, 32);
+ctx.save();
+ctx.font = "bold 14px monospace";
+ctx.textBaseline = "top";
+ctx.textAlign = "left";
+ctx.fillStyle = "#c8963c";
+ctx.fillText("score " + s.score, 12, 12);
+ctx.font = "bold 12px monospace";
+ctx.fillStyle = s.eaten === s.tins.length ? "#c8963c" : "#8f8b7c";
+ctx.fillText("tins " + s.eaten + "/" + s.tins.length, 12, 32);
 if (s.hungry > 0) {
 ctx.fillStyle = "#e8a050";
 ctx.fillText("carrot " + "|".repeat(Math.ceil(s.hungry)), 12, 50);
 }
-    ctx.font = "bold 14px monospace";
-    ctx.fillStyle = "#c8963c";
-    if (s.shield) {
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#9ccc65";
-      ctx.fillText("\\|/ grass", 240, 12);
-    }
-
+ctx.font = "bold 14px monospace";
+if (s.shield) {
+ctx.textAlign = "center";
+ctx.fillStyle = "#9ccc65";
+ctx.fillText("\\|/ grass", 240, 12);
+}
 if (s.level === 11) {
 const rows = Math.max(0, Math.floor((s.tide - p.y - 15) / T));
 ctx.textAlign = "center";
@@ -2832,20 +2840,10 @@ ctx.textAlign = "center";
 ctx.fillStyle = blowing ? "#e4eef6" : "#8ca3ba";
 ctx.fillText(blowing ? "wind >>>>>" : soon ? (Math.floor(s.t * 8) % 2 ? "wind >" : "wind  ") : "still air", 240, 32);
 }
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#6ea8dc";
-    ctx.fillText(this.levels[s.level].name, 468, 12);
-
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "bold 12px monospace";
-
-
-
-
-
-    ctx.restore();
+ctx.textAlign = "right";
+ctx.fillStyle = "#6ea8dc";
+ctx.fillText(this.levels[s.level].name, 468, 12);
+ctx.restore();
   },
 
   info() {
